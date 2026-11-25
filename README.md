@@ -1,0 +1,59 @@
+# ALL — aplicativo organizador
+
+Projeto inicial do ALL em React Native + Expo, preparado para Android e com identificador de pacote definido como `com.werneck.all`.
+
+## Estado desta entrega
+
+Esta é uma **base MVP inicial**, não uma versão comercial pronta para publicação. Ela permite testar o fluxo principal de cadastro e organização de itens.
+
+### Funcionalidades já presentes
+- Tela inicial com quantidade de itens e próximos prazos.
+- Cadastro, edição e exclusão de itens.
+- Nome, categoria, quantidade, unidade, localização física, data e observações.
+- Busca simples.
+- Agrupamento básico por categoria.
+- Calendário mensal com marcação de datas.
+- Persistência local no aparelho.
+- Seleção de imagem da galeria e captura pela câmera.
+- Identidade visual em roxo.
+
+### Ainda precisa ser desenvolvido antes de uma publicação comercial
+- Pastas e subpastas hierárquicas completas.
+- Vários tipos de datas por registro e lembretes/notificações testados.
+- Biblioteca de imagens independente e reutilizável.
+- Campos personalizados.
+- Exportação PDF.
+- Compartilhamento por cópias independentes.
+- Assinatura e período de teste.
+- Testes em aparelhos reais, acessibilidade, privacidade e revisão de segurança.
+
+## Identificadores
+- Android applicationId: `com.werneck.all`
+- iOS bundleIdentifier: `com.werneck.all`
+
+## Estrutura
+- `App.js`: interface e lógica inicial.
+- `app.json`: configuração Expo e identificadores das lojas.
+- `package.json`: dependências e comandos.
+- `eas.json`: perfis de compilação na nuvem.
+- `babel.config.js`: configuração Babel.
+
+## Desenvolvimento e compilação na nuvem
+O projeto pode ser compilado pelo Expo Application Services (EAS Build), sem instalar Android Studio no computador local. A conta Expo e a configuração de credenciais de assinatura serão necessárias.
+
+Comandos para um ambiente Node/Expo:
+```bash
+npm install
+npx expo start
+```
+
+Para compilar o AAB de produção:
+```bash
+npx eas-cli login
+npx eas-cli build --platform android --profile production
+```
+
+O EAS solicitará a configuração inicial e das credenciais Android. Não compartilhe senhas, tokens ou chaves privadas no repositório.
+
+## Observação
+A configuração `com.werneck.all` foi definida conforme o identificador informado pelo proprietário do app na Google Play Console. A geração do AAB ainda não foi executada nem verificada.
