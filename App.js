@@ -176,7 +176,7 @@ export default function App() {
     'Início': () => <HomeScreen items={organizationItems} upcoming={upcoming} organizationName={activeOrganization?.name} onAdd={openNew} onOpenItem={openEdit} onNavigate={setTab} onGlobalSearch={value=>{setSearch(value);setTab('Itens');}}/>,
     'Itens': () => <ItemsScreen filteredItems={filtered} search={search} onSearchChange={setSearch} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
     'Calendário': () => <CalendarScreen items={organizationItems} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onToggleDate={toggleDateCompletion} onCreateReminder={createCalendarReminder}/>,
-    'Pastas': () => <FoldersScreen folders={organizationFolders} items={organizationItems} onAddFolder={(name,parentId)=>{setFolders(old=>addFolder(old,createFolder({name,parentId,organizationId:activeOrganization?.id || 'org-personal'})));}} onToggleItem={(folderId,itemId)=>{setFolders(old=>{const folder=old.find(entry=>entry.id===folderId);return folder?.itemIds.includes(itemId)?removeItemFromFolder(old,folderId,itemId):addItemToFolder(old,folderId,itemId);});}}/>
+    'Pastas': () => <FoldersScreen folders={organizationFolders} items={organizationItems} onAddFolder={(name,parentId)=>{setFolders(old=>addFolder(old,createFolder({name,parentId,organizationId:activeOrganization?.id || 'org-personal'})));}} onToggleItem={(folderId,itemId)=>{setFolders(old=>{const folder=old.find(entry=>entry.id===folderId);return folder?.itemIds.includes(itemId)?removeItemFromFolder(old,folderId,itemId):addItemToFolder(old,folderId,itemId);});}}/>,
     'Relatórios': () => <ReportsScreen/>,
     'Mais': () => <MoreScreen onNavigate={setTab}/>,
   };
@@ -185,7 +185,7 @@ export default function App() {
   return <SafeAreaView style={s.safe}><StatusBar style="dark"/>
     {ready && activeOrganization && tab === 'Início' ? <OrganizationSwitcher organizations={organizations} activeOrganization={activeOrganization} onSelect={organization => { setActiveOrganizationId(organization.id); setSearch(""); }}/> : null}
     <Screen/>
-    <View style={s.nav}>{[['Início','⌂'],['Itens','▤'],['Calendário','▦'],['Relatórios','▥'],['Mais','•••']].map(([t,ic])=><TouchableOpacity key={t} style={s.navBtn} onPress={()=>{setTab(t);if(t!=='Itens')setSearch('')}}><Text style={[s.navIcon,tab===t&&s.navActive]}>{ic}</Text><Text style={[s.navLabel,tab===t&&s.navActive]}>{t}</Text></TouchableOpacity>)}</View>
+    <View style={s.nav}>{[['Início','⌂'],['Itens','▤'],['Calendário','▦'],['Relatórios','▥'],['Mais','•••']].map(([t,ic])=><TouchableOpacity key={t} style={s.navBtn} onPress={()=>{setTab(t);if(t!=='Itens')setSearch('')}}><Text style={[s.navIcon,(tab===t || (t==='Mais' && tab==='Pastas'))&&s.navActive]}>{ic}</Text><Text style={[s.navLabel,tab===t&&s.navActive]}>{t}</Text></TouchableOpacity>)}</View>
     <Modal visible={modal} animationType="slide" onRequestClose={()=>setModal(false)}>
       <SafeAreaView style={s.modalSafe}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1}}>
         <ScrollView contentContainerStyle={s.formContent}><View style={s.formHeader}><TouchableOpacity onPress={()=>setModal(false)}><Text style={s.cancel}>Cancelar</Text></TouchableOpacity><Text style={s.formTitle}>{items.some(x=>x.id===draft.id)?'Editar item':'Novo item'}</Text><TouchableOpacity onPress={save}><Text style={s.save}>Salvar</Text></TouchableOpacity></View>
