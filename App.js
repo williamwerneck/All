@@ -112,7 +112,8 @@ export default function App() {
     setItems(old => upsertItem(old, itemToSave));
     setModal(false);
     if (reminderResult.status === 'permission-denied') Alert.alert('Notificações desativadas','O item foi salvo, mas o sistema não autorizou os lembretes. Você pode ativar as notificações nas configurações do aparelho.');
-    else if (reminderResult.status === 'error') Alert.alert('Lembrete não agendado','O item foi salvo, mas não foi possível agendar a notificação neste aparelho.');
+    else if (reminderResult.status === 'limit-reached') Alert.alert('Limite de lembretes do aparelho','O item foi salvo. O sistema atingiu o limite seguro de notificações pendentes; alguns avisos futuros não foram agendados.');
+    else if (reminderResult.status === 'partial' || reminderResult.status === 'error') Alert.alert('Lembrete não agendado','O item foi salvo, mas houve uma falha ao agendar um ou mais avisos neste aparelho.');
   };
   const remove = id => Alert.alert('Excluir item?','Esta ação não poderá ser desfeita.',[
     {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>{cancelItemReminders(id).catch(()=>{});setItems(old=>removeItemById(old,id));setFolders(old=>removeItemFromAllFolders(old,id));}}
@@ -149,8 +150,10 @@ export default function App() {
     setItems(old => upsertItem(old, newItem));
     if (reminderResult.status === 'permission-denied') {
       Alert.alert('Notificações desativadas', 'O compromisso foi salvo, mas o sistema não autorizou os lembretes.');
-    } else if (reminderResult.status === 'error') {
-      Alert.alert('Lembrete não agendado', 'O compromisso foi salvo, mas não foi possível agendar a notificação neste aparelho.');
+    } else if (reminderResult.status === 'limit-reached') {
+      Alert.alert('Limite de lembretes do aparelho', 'O compromisso foi salvo. O sistema atingiu o limite seguro de notificações pendentes; este aviso pode não ter sido agendado.');
+    } else if (reminderResult.status === 'partial' || reminderResult.status === 'error') {
+      Alert.alert('Lembrete não agendado', 'O compromisso foi salvo, mas houve uma falha ao agendar um ou mais avisos neste aparelho.');
     }
     return true;
   };
