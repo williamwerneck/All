@@ -111,7 +111,7 @@ export default function App() {
     if(dateEntries.some(entry => entry.recurrence?.endDate && (!isValidISODate(entry.recurrence.endDate) || entry.recurrence.endDate < entry.date))) return Alert.alert('Fim da repetição inválido','Informe uma data final válida, igual ou posterior à data inicial.');
     const primaryDate = dateEntries.find(entry => entry.date)?.date || '';
     const itemToSave = { ...draft, date: primaryDate, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' };
-    const reminderResult = await syncItemReminders(itemToSave, { requestPermission: true }).catch(() => ({ status: 'error' }));
+    const reminderResult = await syncItemReminders(itemToSave, { requestPermission: true }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error) }));
     setItems(old => upsertItem(old, itemToSave));
     setModal(false);
     if (reminderResult.status === 'permission-denied') Alert.alert('Notificações desativadas','O item foi salvo, mas o sistema não autorizou os lembretes. Você pode ativar as notificações nas configurações do aparelho.');
