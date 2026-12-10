@@ -3,10 +3,11 @@ import { ScrollView, Text, View, TouchableOpacity, StyleSheet } from 'react-nati
 import Header from '../components/Header';
 import ItemCard from '../components/ItemCard';
 import { PURPLE, SOFT } from '../theme/colors';
+import { getItemDateValues } from '../domain/dateEntry';
 
 export default function CalendarScreen({ items, upcoming, month, onMonthChange, onAdd, onOpenItem, onRemove }) {
   const y=month.getFullYear(), m=month.getMonth(), first=new Date(y,m,1).getDay(), count=new Date(y,m+1,0).getDate();
-  const dates = new Set(items.map(i=>i.date).filter(Boolean));
+  const dates = new Set(items.flatMap(getItemDateValues));
   const cells=[...Array(first).fill(null),...Array(count).fill(0).map((_,i)=>i+1)];
   while(cells.length%7) cells.push(null);
   return <ScrollView contentContainerStyle={s.content}><Header title="Calendário" sub="Datas de todas as áreas do ALL." onAdd={onAdd}/>
