@@ -91,7 +91,7 @@ const s=StyleSheet.create({
  content:{paddingBottom:30},
  hero:{backgroundColor:DEEP,paddingHorizontal:20,paddingTop:22,paddingBottom:24,borderBottomLeftRadius:28,borderBottomRightRadius:28},
  heroTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20},
- heroActions:{alignItems:'flex-end',gap:8},
+ heroActions:{flexDirection:'row',alignItems:'center',justifyContent:'flex-end',gap:12,flexShrink:0},
  brandBlock:{flex:1},
  brand:{fontSize:42,fontWeight:'900',letterSpacing:7,color:'#FFFFFF'},
  brandSlogan:{fontSize:15,fontWeight:'700',letterSpacing:0.6,color:'#F0DDFB',marginTop:2},
