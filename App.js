@@ -18,7 +18,7 @@ import { filterItems, removeItemById, upsertItem } from './src/services/itemServ
 import { loadOrganizations, saveOrganizations, loadActiveOrganizationId, saveActiveOrganizationId } from './src/storage/organizationStorage';
 import { loadFolders, saveFolders } from './src/storage/folderStorage';
 import { createFolder } from './src/domain/folder';
-import { addFolder, addItemToFolder, removeItemFromFolder } from './src/services/folderService';
+import { addFolder, addItemToFolder, removeItemFromFolder, removeItemFromAllFolders } from './src/services/folderService';
 import { createDefaultOrganizations } from './src/domain/organization';
 import { getOrganizationItems } from './src/services/organizationService';
 import OrganizationSwitcher from './src/components/OrganizationSwitcher';
@@ -83,7 +83,7 @@ export default function App() {
     setModal(false);
   };
   const remove = id => Alert.alert('Excluir item?','Esta ação não poderá ser desfeita.',[
-    {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>setItems(old=>removeItemById(old,id))}
+    {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>{setItems(old=>removeItemById(old,id));setFolders(old=>removeItemFromAllFolders(old,id));}}
   ]);
   const pickImage = async camera => {
     try {
