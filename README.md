@@ -138,3 +138,16 @@ O calendário foi evoluído para trabalhar com eventos individuais de cada entra
 A conclusão de eventos está implementada, mas a geração automática de próximas ocorrências recorrentes e o agendamento de notificações locais ainda não estão conectados. Embora `expo-notifications` já esteja nas dependências, permissões, canais, horários e regras de antecedência precisam ser configurados e validados em Android/iOS antes de anunciar alertas ativos.
 
 Também foi corrigida a validação do formato ISO `AAAA-MM-DD`, que agora reconhece corretamente dígitos e continua verificando se o dia existe no calendário.
+
+### Lembretes e notificações locais
+
+O formulário de cada entrada de data agora permite ativar um lembrete independente:
+
+- Horário configurável no formato de 24 horas, com padrão inicial de 09:00.
+- Antecedência configurável: no dia, 1, 3 ou 7 dias antes.
+- A permissão do sistema é solicitada somente quando o usuário salva um item com pelo menos um lembrete ativado.
+- No Android, o ALL cria o canal de notificações `Lembretes do ALL`; no iOS, utiliza a autorização nativa de notificações.
+- Ao editar um item, os avisos anteriores daquele item são cancelados e os novos são agendados. Desativar um lembrete, concluir a data ou excluir o item também cancela os avisos correspondentes.
+- Datas passadas não geram notificações retroativas.
+
+O agendamento é local ao aparelho e não utiliza servidor, push remoto ou armazenamento de fotos na nuvem. No Android, a entrega em horário exato pode depender das regras de economia de bateria e permissões especiais do sistema; o ALL não solicita permissão de alarme exato nesta etapa. O comportamento precisa ser validado em aparelhos Android e iOS antes de considerar o módulo pronto para publicação.
