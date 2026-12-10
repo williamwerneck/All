@@ -242,7 +242,7 @@ function reminderContent(candidate, soundEnabled = true) {
       occurrenceDate,
       organizationId: item.organizationId,
     },
-    sound: true,
+    sound: soundEnabled,
   };
 }
 
@@ -280,12 +280,12 @@ export function syncAllItemReminders(items, { requestPermission = false, soundEn
 
     const permissionBefore = await Notifications.getPermissionsAsync();
     const permissionAllowed = requestPermission
-      ? await requestReminderPermission()
+      ? await requestReminderPermission(soundEnabled)
       : permissionIsAllowed(permissionBefore);
     const permissionAfter = await Notifications.getPermissionsAsync();
     const channelSnapshot = {
       androidChannelReady,
-      channelId: CHANNEL_ID,
+      channelId: activeChannelId,
       permissionBefore,
       permissionAfter,
       permissionAllowed,
