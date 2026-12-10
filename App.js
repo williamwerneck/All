@@ -26,7 +26,7 @@ import { addFolder, addItemToFolder, removeItemFromFolder, removeItemFromAllFold
 import { createDefaultOrganizations } from './src/domain/organization';
 import { getOrganizationItems } from './src/services/organizationService';
 import OrganizationSwitcher from './src/components/OrganizationSwitcher';
-import { syncItemReminders, cancelItemReminders } from './src/services/reminderService';
+import { syncAllItemReminders } from './src/services/reminderService';
 
 
 export default function App() {
@@ -65,8 +65,8 @@ export default function App() {
     if (!ready) return;
     const syncAllReminders = () => {
       // Read the latest state without re-running this effect after every save.
-      // Item saves and occurrence completion already sync their own reminders.
-      itemsRef.current.forEach(item => syncItemReminders(item).catch(() => {}));
+      // Rebuild the complete schedule in date order to respect the device-wide limit.
+      syncAllItemReminders(itemsRef.current).catch(() => {});
     };
     syncAllReminders();
     const subscription = AppState.addEventListener('change', state => {
@@ -122,22 +122,26 @@ export default function App() {
     if(dateEntries.some(entry => entry.recurrence?.endDate && (!isValidISODate(entry.recurrence.endDate) || entry.recurrence.endDate < entry.date))) return Alert.alert('Fim da repetição inválido','Informe uma data final válida, igual ou posterior à data inicial.');
     const primaryDate = dateEntries.find(entry => entry.date)?.date || '';
     const itemToSave = { ...draft, date: primaryDate, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' };
-    const reminderResult = await syncItemReminders(itemToSave, { requestPermission: true }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error) }));
-    setItems(old => upsertItem(old, itemToSave));
+    const nextItems = upsertItem(itemsRef.current, itemToSave);
+    const shouldRequestPermission = dateEntries.some(entry => entry.reminder?.enabled);
+    const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: shouldRequestPermission }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: {} }));
+    const reminderResult = scheduleResult.byItem?.[itemToSave.id] || { status: 'scheduled' };
+    setItems(nextItems);
     setModal(false);
     if (reminderResult.status === 'permission-denied') Alert.alert('Notificações desativadas','O item foi salvo, mas o sistema não autorizou os lembretes. Você pode ativar as notificações nas configurações do aparelho.');
     else if (reminderResult.status === 'limit-reached') Alert.alert('Limite de lembretes do aparelho','O item foi salvo. O sistema atingiu o limite seguro de notificações pendentes; alguns avisos futuros não foram agendados.');
     else if (reminderResult.status === 'partial' || reminderResult.status === 'error') Alert.alert('Lembrete não agendado','O item foi salvo, mas houve uma falha ao agendar um ou mais avisos neste aparelho.' + (reminderResult.errorMessage ? '\n\nDetalhe: ' + reminderResult.errorMessage : ''));
   };
   const remove = id => Alert.alert('Excluir item?','Esta ação não poderá ser desfeita.',[
-    {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>{cancelItemReminders(id).catch(()=>{});setItems(old=>removeItemById(old,id));setFolders(old=>removeItemFromAllFolders(old,id));}}
+    {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>{const nextItems=removeItemById(itemsRef.current,id);setItems(nextItems);syncAllItemReminders(nextItems).catch(()=>{});setFolders(old=>removeItemFromAllFolders(old,id));}}
   ]);
   const toggleDateCompletion = (itemId, entryId, occurrenceDate, completed) => {
-    const currentItem = items.find(item => item.id === itemId);
+    const currentItem = itemsRef.current.find(item => item.id === itemId);
     if (!currentItem) return;
     const updatedItem = setDateEntryOccurrenceCompleted(currentItem, entryId, occurrenceDate, completed);
-    setItems(old => old.map(item => item.id === itemId ? updatedItem : item));
-    syncItemReminders(updatedItem).catch(() => {});
+    const nextItems = itemsRef.current.map(item => item.id === itemId ? updatedItem : item);
+    setItems(nextItems);
+    syncAllItemReminders(nextItems).catch(() => {});
   };
   const createCalendarReminder = async ({ title, date, type, time, reminderEnabled, notes }) => {
     if (!String(title || '').trim()) { Alert.alert('Título obrigatório', 'Informe o nome do compromisso.'); return false; }
@@ -160,8 +164,10 @@ export default function App() {
       dates: [entry],
       notes: String(notes || '').trim(),
     };
-    const reminderResult = await syncItemReminders(newItem, { requestPermission: true }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error) }));
-    setItems(old => upsertItem(old, newItem));
+    const nextItems = upsertItem(itemsRef.current, newItem);
+    const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: Boolean(reminderEnabled) }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: {} }));
+    const reminderResult = scheduleResult.byItem?.[newItem.id] || { status: 'scheduled' };
+    setItems(nextItems);
     if (reminderResult.status === 'permission-denied') {
       Alert.alert('Notificações desativadas', 'O compromisso foi salvo, mas o sistema não autorizou os lembretes.');
     } else if (reminderResult.status === 'limit-reached') {
