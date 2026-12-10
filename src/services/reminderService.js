@@ -250,20 +250,53 @@ export function syncAllItemReminders(items, { requestPermission = false } = {}) 
     const candidates = (items || []).flatMap(collectItemReminderCandidates)
       .sort((a, b) => a.reminderDate.getTime() - b.reminderDate.getTime());
 
-    if (!candidates.length) return {
-      status: 'no-reminders', scheduled: 0, failed: 0, limited: false, byItem: {},
-    };
+    const enabledEntries = (items || []).flatMap(item =>
+      (item.dates || []).filter(entry => entry.reminder?.enabled).map(entry => ({
+        itemId: item.id,
+        entryId: entry.id,
+        date: entry.date,
+        time: entry.reminder?.time || '09:00',
+      }))
+    );
 
+    if (!candidates.length) {
+      const diagnostic = {
+        platform: Platform.OS,
+        enabledEntries,
+        candidateCount: 0,
+        reason: enabledEntries.length ? 'no-future-valid-occurrences' : 'no-enabled-reminders',
+      };
+      console.info('[ALL][REMINDERS] Nenhuma notificação elegível:', diagnostic);
+      return {
+        status: enabledEntries.length ? 'no-future-occurrences' : 'no-reminders',
+        scheduled: 0, failed: 0, limited: false, byItem: {}, diagnostic,
+      };
+    }
+
+    const permissionSnapshot = await Notifications.getPermissionsAsync();
     const permissionAllowed = requestPermission
       ? await requestReminderPermission()
-      : permissionIsAllowed(await Notifications.getPermissionsAsync());
+      : permissionIsAllowed(permissionSnapshot);
+    const channelSnapshot = {
+      androidChannelReady,
+      channelId: CHANNEL_ID,
+      permission: permissionSnapshot,
+      permissionAllowed,
+    };
+    console.info('[ALL][REMINDERS] Diagnóstico antes do agendamento:', {
+      platform: Platform.OS,
+      enabledEntries,
+      candidateCount: candidates.length,
+      firstDueAt: candidates[0]?.reminderDate?.toISOString?.() || null,
+      channel: channelSnapshot,
+    });
 
     if (!permissionAllowed) {
       const byItem = {};
       candidates.forEach(candidate => {
         byItem[candidate.item.id] = { status: 'permission-denied', scheduled: 0, failed: 0, limited: false };
       });
-      return { status: 'permission-denied', scheduled: 0, failed: 0, limited: false, byItem };
+      return { status: 'permission-denied', scheduled: 0, failed: 0, limited: false, byItem, diagnostic: { platform: Platform.OS, enabledEntries, candidateCount: candidates.length, channel: channelSnapshot } };
     }
 
     const alreadyScheduled = await Notifications.getAllScheduledNotificationsAsync();
@@ -317,9 +350,21 @@ export function syncAllItemReminders(items, { requestPermission = false } = {}) 
       else result.status = 'scheduled';
     });
 
+    const afterSchedule = await Notifications.getAllScheduledNotificationsAsync();
+    const diagnostic = {
+      platform: Platform.OS,
+      enabledEntries,
+      candidateCount: candidates.length,
+      scheduledThisRun: scheduled,
+      failedThisRun: failed,
+      pendingNotificationsAfterRun: afterSchedule.length,
+      channel: channelSnapshot,
+      lastError,
+    };
+    console.info('[ALL][REMINDERS] Resultado do agendamento:', diagnostic);
     return {
       status: failed > 0 ? (scheduled > 0 ? 'partial' : 'error') : limited ? 'limit-reached' : 'scheduled',
-      scheduled, failed, limited, errorMessage: lastError, byItem,
+      scheduled, failed, limited, errorMessage: lastError, byItem, diagnostic,
     };
   });
 }
