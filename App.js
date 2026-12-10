@@ -129,7 +129,7 @@ export default function App() {
   const createCalendarReminder = async ({ title, date, type, time, reminderEnabled, notes }) => {
     if (!String(title || '').trim()) { Alert.alert('Título obrigatório', 'Informe o nome do compromisso.'); return false; }
     if (!isValidISODate(date)) { Alert.alert('Data inválida', 'Informe a data no formato AAAA-MM-DD.'); return false; }
-    if (reminderEnabled && !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(String(time || '09:00'))) {
+    if (reminderEnabled && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(time || '09:00'))) {
       Alert.alert('Horário inválido', 'Informe o horário no formato 24 horas, por exemplo 09:00.');
       return false;
     }
