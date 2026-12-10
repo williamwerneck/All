@@ -138,7 +138,7 @@ export default function App() {
     else if (reminderResult.status === 'partial' || reminderResult.status === 'error') Alert.alert('Lembrete não agendado','O item foi salvo, mas houve uma falha ao agendar um ou mais avisos neste aparelho.' + (reminderResult.errorMessage ? '\n\nDetalhe: ' + reminderResult.errorMessage : ''));
   };
   const remove = id => Alert.alert('Excluir item?','Esta ação não poderá ser desfeita.',[
-    {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>{const nextItems=removeItemById(itemsRef.current,id);setItems(nextItems);syncAllItemReminders(nextItems).catch(()=>{});setFolders(old=>removeItemFromAllFolders(old,id));}}
+    {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>{const nextItems=removeItemById(itemsRef.current,id);setItems(nextItems);syncAllItemReminders(nextItems, { soundEnabled: reminderSoundEnabled }).catch(()=>{});setFolders(old=>removeItemFromAllFolders(old,id));}}
   ]);
   const toggleDateCompletion = (itemId, entryId, occurrenceDate, completed) => {
     const currentItem = itemsRef.current.find(item => item.id === itemId);
