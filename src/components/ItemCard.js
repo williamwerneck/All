@@ -1,8 +1,10 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
 import { PURPLE, SOFT } from '../theme/colors';
+import { getPrimaryItemDate } from '../domain/dateEntry';
 
 export default function ItemCard({ item, onPress, onLongPress }) {
+  const displayDate = getPrimaryItemDate(item);
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} onLongPress={onLongPress}>
       <View style={styles.thumb}>
@@ -13,7 +15,7 @@ export default function ItemCard({ item, onPress, onLongPress }) {
       <View style={styles.details}>
         <Text style={styles.name}>{item.name}</Text>
         <Text style={styles.meta}>{item.category} · {item.quantity || '1'} {item.unit || 'unidade'}</Text>
-        {item.date ? <Text style={styles.date}>◷ {item.date}</Text> : null}
+        {displayDate ? <Text style={styles.date}>◷ {displayDate}</Text> : null}
       </View>
       <Text style={styles.chevron}>›</Text>
     </TouchableOpacity>
