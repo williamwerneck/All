@@ -36,7 +36,7 @@ function getReminderDate(entry) {
   const [year, month, day] = String(entry.date || '').split('-').map(Number);
   const [hour, minute] = String(entry.reminder?.time || '09:00').split(':').map(Number);
   const date = new Date(year, month - 1, day, hour, minute, 0, 0);
-  date.setDate(date.getDate() - Number(entry.reminder?.minutesBefore || 0) / 1440);
+  date.setDate(date.getDate() - Number(entry.reminder?.daysBefore || 0));
   return date;
 }
 
@@ -65,6 +65,8 @@ export async function syncItemReminders(item, { requestPermission = false } = {}
 
   let scheduled = 0;
   for (const entry of entries) {
+    const timeValue = String(entry.reminder?.time || '09:00');
+    if (!/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(timeValue)) continue;
     const date = getReminderDate(entry);
     if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) continue;
     const title = entry.label || item.name || 'Lembrete do ALL';
