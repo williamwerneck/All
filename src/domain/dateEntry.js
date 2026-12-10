@@ -106,26 +106,41 @@ export function getNextOccurrenceDate(entry, afterDate = new Date()) {
   if (!start || !recurrence?.frequency) return null;
   const after = new Date(afterDate);
   after.setHours(0, 0, 0, 0);
-  let candidate = new Date(start);
-  let guard = 0;
-  while (candidate <= after && guard < 5000) {
-    const next = new Date(candidate);
-    if (recurrence.frequency === RECURRENCE_TYPES.DAILY) next.setDate(next.getDate() + 1);
-    else if (recurrence.frequency === RECURRENCE_TYPES.WEEKLY) next.setDate(next.getDate() + 7);
-    else if (recurrence.frequency === RECURRENCE_TYPES.MONTHLY) {
-      const monthOffset = (candidate.getFullYear() - start.getFullYear()) * 12 + candidate.getMonth() - start.getMonth() + 1;
-      const targetMonth = new Date(start.getFullYear(), start.getMonth() + monthOffset, 1);
+  if (start > after) return formatISODate(start);
+
+  const dayMs = 24 * 60 * 60 * 1000;
+  const daysApart = Math.floor((after.getTime() - start.getTime()) / dayMs);
+  let candidate;
+
+  if (recurrence.frequency === RECURRENCE_TYPES.DAILY) {
+    const steps = Math.floor(daysApart) + 1;
+    candidate = new Date(start);
+    candidate.setDate(candidate.getDate() + steps);
+  } else if (recurrence.frequency === RECURRENCE_TYPES.WEEKLY) {
+    const steps = Math.floor(daysApart / 7) + 1;
+    candidate = new Date(start);
+    candidate.setDate(candidate.getDate() + steps * 7);
+  } else if (recurrence.frequency === RECURRENCE_TYPES.MONTHLY) {
+    const monthsApart = (after.getFullYear() - start.getFullYear()) * 12 + after.getMonth() - start.getMonth();
+    let steps = Math.max(1, monthsApart);
+    const build = offset => {
+      const targetMonth = new Date(start.getFullYear(), start.getMonth() + offset, 1);
       const lastDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
-      next.setFullYear(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(start.getDate(), lastDay));
-    } else if (recurrence.frequency === RECURRENCE_TYPES.YEARLY) {
-      const yearOffset = candidate.getFullYear() - start.getFullYear() + 1;
-      const lastDay = new Date(start.getFullYear() + yearOffset, start.getMonth() + 1, 0).getDate();
-      next.setFullYear(start.getFullYear() + yearOffset, start.getMonth(), Math.min(start.getDate(), lastDay));
-    } else return null;
-    candidate = next;
-    guard += 1;
-  }
-  if (guard >= 5000) return null;
+      return new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(start.getDate(), lastDay));
+    };
+    candidate = build(steps);
+    if (candidate <= after) candidate = build(++steps);
+  } else if (recurrence.frequency === RECURRENCE_TYPES.YEARLY) {
+    let steps = Math.max(1, after.getFullYear() - start.getFullYear());
+    const build = offset => {
+      const year = start.getFullYear() + offset;
+      const lastDay = new Date(year, start.getMonth() + 1, 0).getDate();
+      return new Date(year, start.getMonth(), Math.min(start.getDate(), lastDay));
+    };
+    candidate = build(steps);
+    if (candidate <= after) candidate = build(++steps);
+  } else return null;
+
   const result = formatISODate(candidate);
   if (recurrence.endDate && result > recurrence.endDate) return null;
   return result;
@@ -166,7 +181,8 @@ export function getCalendarEvents(items, rangeStart, rangeEnd) {
       }
       const from = rangeStart || entry.date;
       const to = rangeEnd || entry.date;
-      let occurrence = entry.date;
+      const beforeRange = rangeStart ? new Date(new Date(rangeStart + 'T00:00:00').getTime() - 86400000) : null;
+      let occurrence = beforeRange ? getNextOccurrenceDate(entry, beforeRange) : entry.date;
       let guard = 0;
       while (occurrence && occurrence <= to && guard < 5000) {
         if (occurrence >= from) {
