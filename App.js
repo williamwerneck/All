@@ -113,10 +113,11 @@ export default function App() {
     syncItemReminders(updatedItem).catch(() => {});
   };
   const createCalendarReminder = async ({ title, date, type, time, reminderEnabled, notes }) => {
-    if (!String(title || '').trim()) return Alert.alert('Título obrigatório', 'Informe o nome do compromisso.');
-    if (!isValidISODate(date)) return Alert.alert('Data inválida', 'Informe a data no formato AAAA-MM-DD.');
+    if (!String(title || '').trim()) { Alert.alert('Título obrigatório', 'Informe o nome do compromisso.'); return false; }
+    if (!isValidISODate(date)) { Alert.alert('Data inválida', 'Informe a data no formato AAAA-MM-DD.'); return false; }
     if (reminderEnabled && !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(String(time || '09:00'))) {
-      return Alert.alert('Horário inválido', 'Informe o horário no formato 24 horas, por exemplo 09:00.');
+      Alert.alert('Horário inválido', 'Informe o horário no formato 24 horas, por exemplo 09:00.');
+      return false;
     }
     const entry = createDateEntry({
       type,
@@ -139,6 +140,7 @@ export default function App() {
     } else if (reminderResult.status === 'error') {
       Alert.alert('Lembrete não agendado', 'O compromisso foi salvo, mas não foi possível agendar a notificação neste aparelho.');
     }
+    return true;
   };
   const pickImage = async camera => {
     try {
