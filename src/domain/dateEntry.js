@@ -1,3 +1,5 @@
+import { parseDateInput } from './dateFormat';
+
 // Date-entry rules shared by item forms, calendar and reminders.
 export const DATE_TYPES = Object.freeze({
   VALIDITY: 'validity',
@@ -61,14 +63,27 @@ export function getItemDateEntries(item) {
   return [];
 }
 
+function normalizeDateValue(value) {
+  if (typeof value !== 'string' || !value) return value || '';
+  return parseDateInput(value) || value;
+}
+
 export function normalizeItemDates(item) {
   const dates = getItemDateEntries(item).filter(entry =>
     entry && typeof entry.date === 'string' && entry.date.length > 0
   ).map(entry => ({
     ...entry,
-    completedDates: Array.isArray(entry.completedDates) ? [...new Set(entry.completedDates)] : [],
+    date: normalizeDateValue(entry.date),
+    completedDates: Array.isArray(entry.completedDates)
+      ? [...new Set(entry.completedDates.map(normalizeDateValue))]
+      : [],
+    recurrence: entry.recurrence ? {
+      ...entry.recurrence,
+      endDate: normalizeDateValue(entry.recurrence.endDate),
+    } : null,
   }));
-  return { ...item, dates };
+  const legacyDate = normalizeDateValue(item?.date);
+  return { ...item, date: dates[0]?.date || legacyDate, dates };
 }
 
 export function getPrimaryItemDate(item) {
