@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { PURPLE, LILAC, SOFT } from './src/theme/colors';
 import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/item';
 import { createDateEntry, DATE_TYPES, DATE_TYPE_LABELS, RECURRENCE_TYPES, RECURRENCE_LABELS, setDateEntryOccurrenceCompleted } from './src/domain/dateEntry';
+import { formatDateForInput, parseDateInput } from './src/domain/dateFormat';
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
 import { pickItemImage } from './src/services/imagePicker';
@@ -84,13 +85,24 @@ export default function App() {
     setModal(true);
   };
   const openEdit = item => {
-    setDraft({ ...item, organizationId: item.organizationId || 'org-personal' });
+    const dates = (Array.isArray(item.dates) ? item.dates : []).map(entry => ({
+      ...entry,
+      date: formatDateForInput(entry.date),
+      recurrence: entry.recurrence ? { ...entry.recurrence, endDate: formatDateForInput(entry.recurrence.endDate) } : null,
+    }));
+    setDraft({ ...item, dates, organizationId: item.organizationId || 'org-personal' });
     setModal(true);
   };
   const save = async () => {
     if(!draft.name.trim()) return Alert.alert('Nome obrigatório','Informe o nome do item.');
-    const dateEntries = Array.isArray(draft.dates) ? draft.dates : [];
-    if(dateEntries.some(entry => entry.date && !isValidISODate(entry.date))) return Alert.alert('Data inválida','Confira as datas. Use o formato AAAA-MM-DD.');
+    const inputDateEntries = Array.isArray(draft.dates) ? draft.dates : [];
+    if(inputDateEntries.some(entry => entry.date && !parseDateInput(entry.date))) return Alert.alert('Data inválida','Informe uma data válida no formato DD/MM/AAAA, por exemplo 31/12/2026.');
+    if(inputDateEntries.some(entry => entry.recurrence?.endDate && !parseDateInput(entry.recurrence.endDate))) return Alert.alert('Data final inválida','Informe o fim da repetição no formato DD/MM/AAAA.');
+    const dateEntries = inputDateEntries.map(entry => ({
+      ...entry,
+      date: parseDateInput(entry.date) || '',
+      recurrence: entry.recurrence ? { ...entry.recurrence, endDate: parseDateInput(entry.recurrence.endDate) || '' } : null,
+    }));
     if(dateEntries.some(entry => entry.reminder?.enabled && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(entry.reminder.time || '09:00')))) return Alert.alert('Horário inválido','Informe o horário no formato 24 horas, por exemplo 09:00.');
     if(dateEntries.some(entry => entry.recurrence?.frequency && !entry.date)) return Alert.alert('Data inicial obrigatória','Informe a data antes de configurar a repetição.');
     if(dateEntries.some(entry => entry.recurrence?.endDate && (!isValidISODate(entry.recurrence.endDate) || entry.recurrence.endDate < entry.date))) return Alert.alert('Fim da repetição inválido','Informe uma data final válida, igual ou posterior à data inicial.');
@@ -181,7 +193,7 @@ export default function App() {
               <View style={s.dateEntryTop}><Text style={s.dateEntryNumber}>DATA {index+1}</Text><TouchableOpacity onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).filter(item=>item.id!==entry.id)}))}><Text style={s.removeDate}>Remover</Text></TouchableOpacity></View>
               <View style={s.dateTypeWrap}>{Object.values(DATE_TYPES).map(type=><TouchableOpacity key={type} style={[s.dateTypeChip,entry.type===type&&s.dateTypeChipActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,type}:item)}))}><Text style={[s.dateTypeText,entry.type===type&&s.dateTypeTextActive]}>{DATE_TYPE_LABELS[type]}</Text></TouchableOpacity>)}</View>
               {entry.type===DATE_TYPES.CUSTOM?<Field label="Nome da data" value={entry.label||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,label:v}:item)}))} placeholder="Ex.: Revisão anual"/>:null}
-              <Field label="Data (AAAA-MM-DD)" value={entry.date||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,date:v}:item)}))} placeholder="2026-12-31"/>
+              <Field label="Data (DD/MM/AAAA)" value={entry.date||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,date:v}:item)}))} placeholder="31/12/2026"/>
               <View style={s.recurrenceBox}>
                 <TouchableOpacity style={s.reminderToggle} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:item.recurrence?null:{frequency:RECURRENCE_TYPES.WEEKLY,endDate:''},completed:false,completedDates:[]}:item)}))}>
                   <Text style={s.reminderToggleText}>{entry.recurrence?.frequency?'✓ Repetição ativada':'＋ Repetir esta data'}</Text>
@@ -189,7 +201,7 @@ export default function App() {
                 {entry.recurrence?.frequency?<View style={s.reminderOptions}>
                   <Text style={s.reminderLabel}>Frequência</Text>
                   <View style={s.reminderChoices}>{Object.values(RECURRENCE_TYPES).map(frequency=><TouchableOpacity key={frequency} style={[s.reminderChoice,entry.recurrence.frequency===frequency&&s.reminderChoiceActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:{...item.recurrence,frequency}}:item)}))}><Text style={[s.reminderChoiceText,entry.recurrence.frequency===frequency&&s.reminderChoiceTextActive]}>{RECURRENCE_LABELS[frequency]}</Text></TouchableOpacity>)}</View>
-                  <Field label="Repetir até (opcional, AAAA-MM-DD)" value={entry.recurrence.endDate||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:{...item.recurrence,endDate:v}}:item)}))} placeholder="2027-12-31"/>
+                  <Field label="Repetir até (opcional, DD/MM/AAAA)" value={entry.recurrence.endDate||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:{...item.recurrence,endDate:v}}:item)}))} placeholder="31/12/2027"/>
                   <Text style={s.reminderHint}>Sem data final, a repetição continua até você desativá-la.</Text>
                 </View>:<Text style={s.reminderHint}>Crie ocorrências diárias, semanais, mensais ou anuais.</Text>}
               </View>
