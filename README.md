@@ -164,3 +164,9 @@ As entradas de data agora aceitam repetição diária, semanal, mensal ou anual:
 - Ao voltar ao primeiro plano, o aplicativo atualiza os agendamentos locais. Para cada entrada recorrente com lembrete, o serviço agenda até seis próximas ocorrências futuras; ao concluir uma ocorrência, ela é ignorada e as próximas são recalculadas.
 
 A recorrência não cria novos itens nem cópias de entradas. A série permanece ligada à entrada original e suas ocorrências são calculadas pelo calendário. O agendamento de notificações continua sujeito às permissões e limites do sistema operacional e precisa de validação em aparelhos reais.
+
+## Calendário inteligente — visões e filtros
+
+O calendário oferece quatro formas de consulta: visão mensal, agenda diária, agenda semanal e lista de próximos compromissos (janela de 90 dias). A navegação diária e semanal mantém a data selecionada e atualiza o mês de referência quando necessário. A visão semanal permite selecionar cada dia diretamente.
+
+Os filtros combinam tipo de data (validade, garantia, reposição, compromisso ou personalizado) e situação (todos, pendentes ou concluídos). A conclusão continua vinculada à ocorrência individual, inclusive em datas recorrentes. Eventos únicos concluídos permanecem visualmente atenuados; ocorrências recorrentes preservam a cor do tipo de data. Os eventos abrem o item relacionado para edição.
