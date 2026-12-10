@@ -86,10 +86,10 @@ export default function App() {
   };
 
   const screens = {
-    'Início': () => <HomeScreen items={items} upcoming={upcoming} onAdd={openNew} onOpenItem={openEdit} onRemove={remove} onNavigate={setTab}/>,
+    'Início': () => <HomeScreen items={organizationItems} upcoming={upcoming} onAdd={openNew} onOpenItem={openEdit} onRemove={remove} onNavigate={setTab}/>,
     'Itens': () => <ItemsScreen filteredItems={filtered} search={search} onSearchChange={setSearch} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
-    'Calendário': () => <CalendarScreen items={items} upcoming={upcoming} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
-    'Pastas': () => <FoldersScreen items={items} onAdd={openNew} onSelectCategory={category=>{setSearch(category);setTab('Itens')}}/>
+    'Calendário': () => <CalendarScreen items={organizationItems} upcoming={upcoming} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
+    'Pastas': () => <FoldersScreen items={organizationItems} onAdd={openNew} onSelectCategory={category=>{setSearch(category);setTab('Itens')}}/>
   };
   const Screen=screens[tab]||screens['Início'];
 
