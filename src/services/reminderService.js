@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { getNextOccurrenceDate, isOccurrenceCompleted } from '../domain/dateEntry';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -32,8 +33,8 @@ export async function requestReminderPermission() {
     || permission.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED;
 }
 
-function getReminderDate(entry) {
-  const [year, month, day] = String(entry.date || '').split('-').map(Number);
+function getReminderDate(entry, occurrenceDate = entry.date) {
+  const [year, month, day] = String(occurrenceDate || '').split('-').map(Number);
   const [hour, minute] = String(entry.reminder?.time || '09:00').split(':').map(Number);
   const date = new Date(year, month - 1, day, hour, minute, 0, 0);
   date.setDate(date.getDate() - Number(entry.reminder?.daysBefore || 0));
@@ -66,27 +67,43 @@ export async function syncItemReminders(item, { requestPermission = false } = {}
   let scheduled = 0;
   for (const entry of entries) {
     const timeValue = String(entry.reminder?.time || '09:00');
-    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(timeValue)) continue;
-    const date = getReminderDate(entry);
-    if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) continue;
-    const title = entry.label || item.name || 'Lembrete do ALL';
-    const typeLabel = entry.type === 'validity' ? 'Validade'
-      : entry.type === 'warranty' ? 'Garantia'
-      : entry.type === 'replenishment' ? 'Reposição'
-      : entry.type === 'appointment' ? 'Compromisso'
-      : 'Lembrete';
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: typeLabel + ': ' + title,
-        body: 'Data prevista: ' + entry.date.split('-').reverse().join('/'),
-        data: { itemId: item.id, entryId: entry.id, organizationId: item.organizationId },
-        sound: true,
-      },
-      trigger: Platform.OS === 'android'
-        ? { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL_ID }
-        : { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
-    });
-    scheduled += 1;
+    if (!/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(timeValue)) continue;
+
+    const occurrences = [];
+    let occurrenceDate = entry.date;
+    let guard = 0;
+    while (occurrenceDate && occurrences.length < (entry.recurrence?.frequency ? 6 : 1) && guard < 5000) {
+      if (!isOccurrenceCompleted(entry, occurrenceDate)) {
+        const reminderDate = getReminderDate(entry, occurrenceDate);
+        if (!Number.isNaN(reminderDate.getTime()) && reminderDate.getTime() > Date.now()) {
+          occurrences.push({ occurrenceDate, reminderDate });
+        }
+      }
+      if (!entry.recurrence?.frequency) break;
+      occurrenceDate = getNextOccurrenceDate(entry, new Date(occurrenceDate + 'T00:00:00'));
+      guard += 1;
+    }
+
+    for (const occurrence of occurrences) {
+      const title = entry.label || item.name || 'Lembrete do ALL';
+      const typeLabel = entry.type === 'validity' ? 'Validade'
+        : entry.type === 'warranty' ? 'Garantia'
+        : entry.type === 'replenishment' ? 'Reposição'
+        : entry.type === 'appointment' ? 'Compromisso'
+        : 'Lembrete';
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: typeLabel + ': ' + title,
+          body: 'Data prevista: ' + occurrence.occurrenceDate.split('-').reverse().join('/'),
+          data: { itemId: item.id, entryId: entry.id, occurrenceDate: occurrence.occurrenceDate, organizationId: item.organizationId },
+          sound: true,
+        },
+        trigger: Platform.OS === 'android'
+          ? { type: Notifications.SchedulableTriggerInputTypes.DATE, date: occurrence.reminderDate, channelId: CHANNEL_ID }
+          : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: occurrence.reminderDate },
+      });
+      scheduled += 1;
+    }
   }
   return { status: 'scheduled', scheduled };
 }
