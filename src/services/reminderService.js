@@ -85,6 +85,7 @@ async function syncItemRemindersNow(item, { requestPermission = false } = {}) {
   let remaining = Math.max(0, MAX_PENDING_REMINDERS - alreadyScheduled.length);
   let scheduled = 0;
   let failed = 0;
+  let lastError = null;
   let limited = false;
 
   for (const entry of entries) {
@@ -134,6 +135,13 @@ async function syncItemRemindersNow(item, { requestPermission = false } = {}) {
         remaining -= 1;
       } catch (error) {
         failed += 1;
+        lastError = error?.message || String(error);
+        console.warn('[ALL] Falha ao agendar notificação local:', lastError, {
+          platform: Platform.OS,
+          itemId: item.id,
+          entryId: entry.id,
+          occurrenceDate: occurrence.occurrenceDate,
+        });
       }
     }
     if (limited) break;
@@ -144,6 +152,7 @@ async function syncItemRemindersNow(item, { requestPermission = false } = {}) {
     scheduled,
     failed,
     limited,
+    errorMessage: lastError,
   };
 }
 
