@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SafeAreaView, View, Text, TextInput, TouchableOpacity, ScrollView, AppState,
   StyleSheet, Alert, Modal, Platform, KeyboardAvoidingView, Image
@@ -39,6 +39,8 @@ export default function App() {
   const [draft,setDraft] = useState(createBlankItem());
   const [search,setSearch] = useState('');
   const [month,setMonth] = useState(new Date());
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
 
   useEffect(() => {
     Promise.all([
@@ -61,16 +63,16 @@ export default function App() {
   useEffect(() => {
     if (!ready) return;
     const syncAllReminders = () => {
-      // Reconcile every item so stale notifications are also removed when
-      // a reminder was disabled or its date entry was deleted.
-      items.forEach(item => syncItemReminders(item).catch(() => {}));
+      // Read the latest state without re-running this effect after every save.
+      // Item saves and occurrence completion already sync their own reminders.
+      itemsRef.current.forEach(item => syncItemReminders(item).catch(() => {}));
     };
     syncAllReminders();
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') syncAllReminders();
     });
     return () => subscription.remove();
-  }, [ready, items]);
+  }, [ready]);
 
   const activeOrganization = useMemo(
     () => organizations.find(org => org.id === activeOrganizationId) || organizations[0] || null,
