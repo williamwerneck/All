@@ -9,7 +9,7 @@ export default function OrganizationSwitcher({ organizations, activeOrganization
     <TouchableOpacity style={s.trigger} onPress={() => setVisible(true)} accessibilityRole="button" accessibilityLabel="Trocar organização">
       <View style={s.dot}/>
       <View style={s.triggerText}>
-        <Text style={s.eyebrow}>ORGANIZAÇÃO ATUAL</Text>
+        <Text style={s.eyebrow}>ESPAÇO ATIVO</Text>
         <Text style={s.name}>{activeOrganization?.name || 'Selecionar organização'}</Text>
       </View>
       <Text style={s.chevron}>⌄</Text>
@@ -36,8 +36,8 @@ export default function OrganizationSwitcher({ organizations, activeOrganization
 }
 
 const s=StyleSheet.create({
- trigger:{marginHorizontal:20,marginTop:8,marginBottom:8,paddingHorizontal:13,paddingVertical:10,backgroundColor:'white',borderRadius:14,borderWidth:1,borderColor:'#EEE7F2',flexDirection:'row',alignItems:'center'},
- dot:{width:8,height:8,borderRadius:4,backgroundColor:PURPLE,marginRight:10},triggerText:{flex:1},eyebrow:{fontSize:8,fontWeight:'800',letterSpacing:1,color:'#9A8FA2'},name:{fontSize:12,fontWeight:'800',color:'#251B2D',marginTop:3},chevron:{fontSize:20,color:PURPLE,paddingHorizontal:5},
+ trigger:{marginHorizontal:16,marginTop:9,marginBottom:10,paddingHorizontal:14,paddingVertical:12,backgroundColor:'#F7F0FC',borderRadius:16,borderWidth:1,borderColor:'#E8D8F2',flexDirection:'row',alignItems:'center'},
+ dot:{width:10,height:10,borderRadius:5,backgroundColor:PURPLE,marginRight:11,borderWidth:2,borderColor:'#E4CFF3'},triggerText:{flex:1},eyebrow:{fontSize:8,fontWeight:'900',letterSpacing:1.1,color:'#8C7899'},name:{fontSize:13,fontWeight:'900',color:'#251B2D',marginTop:3},chevron:{fontSize:21,color:PURPLE,paddingHorizontal:5,fontWeight:'700'},
  backdrop:{flex:1,justifyContent:'center',padding:22,backgroundColor:'rgba(30,18,38,0.35)'},scrim:{...StyleSheet.absoluteFillObject},sheet:{backgroundColor:'white',borderRadius:22,padding:20},title:{fontSize:18,fontWeight:'900',color:'#251B2D'},subtitle:{fontSize:11,color:'#716879',lineHeight:16,marginTop:6,marginBottom:16},
- option:{flexDirection:'row',alignItems:'center',padding:12,borderRadius:15,borderWidth:1,borderColor:'#F0EAF4',marginBottom:9},optionSelected:{backgroundColor:'#FBF7FE',borderColor:'#DCC5EE'},optionIcon:{width:38,height:38,borderRadius:12,backgroundColor:'#F5EDFA',alignItems:'center',justifyContent:'center',marginRight:11},optionIconSelected:{backgroundColor:SOFT},optionIconText:{fontSize:19,color:'#9A8FA2'},optionIconTextSelected:{color:PURPLE},optionText:{flex:1},optionName:{fontSize:13,fontWeight:'800',color:'#251B2D'},optionMeta:{fontSize:10,color:'#8D8295',marginTop:3},check:{fontSize:17,color:PURPLE,fontWeight:'900'},close:{alignItems:'center',padding:12,marginTop:3},closeText:{fontSize:12,fontWeight:'800',color:PURPLE}
+ option:{flexDirection:'row',alignItems:'center',padding:13,borderRadius:15,borderWidth:1,borderColor:'#F0EAF4',marginBottom:9},optionSelected:{backgroundColor:'#FBF7FE',borderColor:'#DCC5EE'},optionIcon:{width:38,height:38,borderRadius:12,backgroundColor:'#F5EDFA',alignItems:'center',justifyContent:'center',marginRight:11},optionIconSelected:{backgroundColor:SOFT},optionIconText:{fontSize:19,color:'#9A8FA2'},optionIconTextSelected:{color:PURPLE},optionText:{flex:1},optionName:{fontSize:13,fontWeight:'800',color:'#251B2D'},optionMeta:{fontSize:10,color:'#8D8295',marginTop:3},check:{fontSize:17,color:PURPLE,fontWeight:'900'},close:{alignItems:'center',padding:12,marginTop:3},closeText:{fontSize:12,fontWeight:'800',color:PURPLE}
 });
