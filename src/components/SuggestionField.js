@@ -23,6 +23,7 @@ export default function SuggestionField({
   }, [suggestions, value]);
 
   const chooseSuggestion = suggestion => {
+    clearedSuggestedValue.current = false;
     onChangeText(suggestion);
     setFocused(false);
   };
