@@ -155,6 +155,7 @@ async function syncItemRemindersNow(item, { requestPermission = false } = {}) {
       } catch (error) {
         failed += 1;
         lastError = error?.message || String(error);
+        byItem[itemId].errorMessage = lastError;
         console.warn('[ALL] Falha ao agendar notificação local:', lastError, {
           platform: Platform.OS,
           itemId: item.id,
