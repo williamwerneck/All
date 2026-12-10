@@ -126,3 +126,15 @@ A tela Pastas deixou de usar categorias como substitutas de pastas e agora permi
 O formulário de itens agora permite cadastrar várias datas no mesmo registro, selecionando o tipo Validade, Garantia, Reposição, Compromisso ou Personalizado. Datas personalizadas aceitam um rótulo próprio. A primeira data preenchida também é mantida no campo legado `date` para compatibilidade com componentes e dados anteriores; os registros completos ficam em `dates[]`.
 
 A tela de cartões apresenta a data principal e seu tipo. O calendário já marca as datas de todas as entradas do item. A configuração de horário/notificação e as regras avançadas de recorrência ainda precisam ser conectadas ao módulo de lembretes e testadas em dispositivo.
+
+O calendário foi evoluído para trabalhar com eventos individuais de cada entrada em `dates[]`:
+
+- As datas são agrupadas por dia e exibidas na agenda da data selecionada.
+- Cada tipo de data possui uma cor própria e uma legenda no calendário mensal.
+- É possível concluir e reabrir uma entrada de data; o estado `completed` é salvo junto ao item no armazenamento local.
+- Eventos únicos concluídos ficam visualmente mais claros. Entradas com recorrência informada mantêm a cor normal, conforme a regra visual aprovada.
+- A navegação entre meses posiciona a seleção no primeiro dia do mês aberto.
+
+A conclusão de eventos está implementada, mas a geração automática de próximas ocorrências recorrentes e o agendamento de notificações locais ainda não estão conectados. Embora `expo-notifications` já esteja nas dependências, permissões, canais, horários e regras de antecedência precisam ser configurados e validados em Android/iOS antes de anunciar alertas ativos.
+
+Também foi corrigida a validação do formato ISO `AAAA-MM-DD`, que agora reconhece corretamente dígitos e continua verificando se o dia existe no calendário.
