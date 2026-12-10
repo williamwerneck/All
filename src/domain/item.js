@@ -1,5 +1,5 @@
 // Pure item-domain helpers. Keep business rules out of screen components.
-import { getItemDateValues, normalizeItemDates } from './dateEntry';
+import { getItemDateValues, normalizeItemDates } from './dateEntry.js';
 
 export function createBlankItem() {
   return {
