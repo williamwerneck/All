@@ -6,7 +6,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { PURPLE, LILAC, SOFT } from './src/theme/colors';
 import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/item';
-import { createDateEntry, DATE_TYPES, DATE_TYPE_LABELS, setDateEntryCompleted } from './src/domain/dateEntry';
+import { createDateEntry, DATE_TYPES, DATE_TYPE_LABELS, RECURRENCE_TYPES, RECURRENCE_LABELS, setDateEntryOccurrenceCompleted } from './src/domain/dateEntry';
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
 import { pickItemImage } from './src/services/imagePicker';
@@ -91,10 +91,10 @@ export default function App() {
   const remove = id => Alert.alert('Excluir item?','Esta ação não poderá ser desfeita.',[
     {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>{cancelItemReminders(id).catch(()=>{});setItems(old=>removeItemById(old,id));setFolders(old=>removeItemFromAllFolders(old,id));}}
   ]);
-  const toggleDateCompletion = (itemId, entryId, completed) => {
+  const toggleDateCompletion = (itemId, entryId, occurrenceDate, completed) => {
     const currentItem = items.find(item => item.id === itemId);
     if (!currentItem) return;
-    const updatedItem = setDateEntryCompleted(currentItem, entryId, completed);
+    const updatedItem = setDateEntryOccurrenceCompleted(currentItem, entryId, occurrenceDate, completed);
     setItems(old => old.map(item => item.id === itemId ? updatedItem : item));
     syncItemReminders(updatedItem).catch(() => {});
   };
@@ -138,6 +138,17 @@ export default function App() {
               <View style={s.dateTypeWrap}>{Object.values(DATE_TYPES).map(type=><TouchableOpacity key={type} style={[s.dateTypeChip,entry.type===type&&s.dateTypeChipActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,type}:item)}))}><Text style={[s.dateTypeText,entry.type===type&&s.dateTypeTextActive]}>{DATE_TYPE_LABELS[type]}</Text></TouchableOpacity>)}</View>
               {entry.type===DATE_TYPES.CUSTOM?<Field label="Nome da data" value={entry.label||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,label:v}:item)}))} placeholder="Ex.: Revisão anual"/>:null}
               <Field label="Data (AAAA-MM-DD)" value={entry.date||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,date:v}:item)}))} placeholder="2026-12-31"/>
+              <View style={s.recurrenceBox}>
+                <TouchableOpacity style={s.reminderToggle} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:item.recurrence?null:{frequency:RECURRENCE_TYPES.WEEKLY,endDate:''},completedDates:[]}:item)}))}>
+                  <Text style={s.reminderToggleText}>{entry.recurrence?.frequency?'✓ Repetição ativada':'＋ Repetir esta data'}</Text>
+                </TouchableOpacity>
+                {entry.recurrence?.frequency?<View style={s.reminderOptions}>
+                  <Text style={s.reminderLabel}>Frequência</Text>
+                  <View style={s.reminderChoices}>{Object.values(RECURRENCE_TYPES).map(frequency=><TouchableOpacity key={frequency} style={[s.reminderChoice,entry.recurrence.frequency===frequency&&s.reminderChoiceActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:{...item.recurrence,frequency}}:item)}))}><Text style={[s.reminderChoiceText,entry.recurrence.frequency===frequency&&s.reminderChoiceTextActive]}>{RECURRENCE_LABELS[frequency]}</Text></TouchableOpacity>)}</View>
+                  <Field label="Repetir até (opcional, AAAA-MM-DD)" value={entry.recurrence.endDate||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:{...item.recurrence,endDate:v}}:item)}))} placeholder="2027-12-31"/>
+                  <Text style={s.reminderHint}>Sem data final, a repetição continua até você desativá-la.</Text>
+                </View>:<Text style={s.reminderHint}>Crie ocorrências diárias, semanais, mensais ou anuais.</Text>}
+              </View>
               <View style={s.reminderBox}>
                 <TouchableOpacity style={s.reminderToggle} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{enabled:!item.reminder?.enabled,time:item.reminder?.time||'09:00',daysBefore:item.reminder?.daysBefore||0}}:item)}))}>
                   <Text style={s.reminderToggleText}>{entry.reminder?.enabled?'✓ Lembrete ativado':'＋ Ativar lembrete'}</Text>
