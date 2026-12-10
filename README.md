@@ -34,8 +34,11 @@ Esta é uma **base MVP inicial**, não uma versão comercial pronta para publica
 ## Estrutura
 - `App.js`: ponto de entrada e composição da interface inicial.
 - `src/components/Field.js`: componente reutilizável de campo de formulário.
+- `src/components/Header.js`: cabeçalho reutilizável das telas.
+- `src/components/ItemCard.js`: cartão reutilizável de item.
 - `src/domain/item.js`: criação, validação de data e ordenação de itens.
 - `src/storage/itemStorage.js`: persistência local isolada em AsyncStorage.
+- `src/services/imagePicker.js`: permissões e seleção/captura de imagens.
 - `src/theme/colors.js`: tokens centrais da identidade visual.
 - `app.json`: configuração Expo e identificadores das lojas.
 - `package.json`: dependências e comandos.
