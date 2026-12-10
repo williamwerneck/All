@@ -14,10 +14,16 @@ import ItemsScreen from './src/screens/ItemsScreen';
 import FoldersScreen from './src/screens/FoldersScreen';
 import CalendarScreen from './src/screens/CalendarScreen';
 import { filterItems, removeItemById, upsertItem } from './src/services/itemService';
+import { loadOrganizations, saveOrganizations } from './src/storage/organizationStorage';
+import { createDefaultOrganizations } from './src/domain/organization';
+import { getOrganizationItems } from './src/services/organizationService';
+import OrganizationSwitcher from './src/components/OrganizationSwitcher';
 
 
 export default function App() {
   const [items,setItems] = useState([]);
+  const [organizations,setOrganizations] = useState([]);
+  const [activeOrganizationId,setActiveOrganizationId] = useState('org-personal');
   const [ready,setReady] = useState(false);
   const [tab,setTab] = useState('Início');
   const [modal,setModal] = useState(false);
@@ -25,17 +31,43 @@ export default function App() {
   const [search,setSearch] = useState('');
   const [month,setMonth] = useState(new Date());
 
-  useEffect(() => { loadItems().then(setItems).catch(() => {}).finally(() => setReady(true)); },[]);
+  useEffect(() => {
+    Promise.all([
+      loadItems().catch(() => []),
+      loadOrganizations().catch(() => createDefaultOrganizations()),
+    ]).then(([savedItems, savedOrganizations]) => {
+      setItems(savedItems);
+      setOrganizations(savedOrganizations);
+      if (savedOrganizations.length && !savedOrganizations.some(org => org.id === activeOrganizationId)) {
+        setActiveOrganizationId(savedOrganizations[0].id);
+      }
+    }).finally(() => setReady(true));
+  },[]);
   useEffect(() => { if(ready) saveItems(items).catch(() => {}); },[items,ready]);
+  useEffect(() => { if(ready) saveOrganizations(organizations).catch(() => {}); },[organizations,ready]);
 
-  const upcoming = useMemo(() => getUpcomingItems(items),[items]);
-  const filtered = useMemo(() => filterItems(items, search),[items,search]);
-  const openNew = () => { setDraft(createBlankItem()); setModal(true); };
-  const openEdit = item => { setDraft({...item}); setModal(true); };
+  const activeOrganization = useMemo(
+    () => organizations.find(org => org.id === activeOrganizationId) || organizations[0] || null,
+    [organizations, activeOrganizationId]
+  );
+  const organizationItems = useMemo(
+    () => getOrganizationItems(items, activeOrganization?.id || 'org-personal'),
+    [items, activeOrganization]
+  );
+  const upcoming = useMemo(() => getUpcomingItems(organizationItems),[organizationItems]);
+  const filtered = useMemo(() => filterItems(organizationItems, search),[organizationItems,search]);
+  const openNew = () => {
+    setDraft({ ...createBlankItem(), organizationId: activeOrganization?.id || 'org-personal' });
+    setModal(true);
+  };
+  const openEdit = item => {
+    setDraft({ ...item, organizationId: item.organizationId || 'org-personal' });
+    setModal(true);
+  };
   const save = () => {
     if(!draft.name.trim()) return Alert.alert('Nome obrigatório','Informe o nome do item.');
     if(draft.date && !isValidISODate(draft.date)) return Alert.alert('Data inválida','Use o formato AAAA-MM-DD.');
-    setItems(old => upsertItem(old, draft));
+    setItems(old => upsertItem(old, { ...draft, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' }));
     setModal(false);
   };
   const remove = id => Alert.alert('Excluir item?','Esta ação não poderá ser desfeita.',[
@@ -61,7 +93,9 @@ export default function App() {
   };
   const Screen=screens[tab]||screens['Início'];
 
-  return <SafeAreaView style={s.safe}><StatusBar style="dark"/><Screen/>
+  return <SafeAreaView style={s.safe}><StatusBar style="dark"/>
+    {ready && activeOrganization ? <OrganizationSwitcher organizations={organizations} activeOrganization={activeOrganization} onSelect={organization => { setActiveOrganizationId(organization.id); setSearch(""); }}/> : null}
+    <Screen/>
     <View style={s.nav}>{[['Início','⌂'],['Itens','▤'],['Calendário','▦'],['Pastas','▰']].map(([t,ic])=><TouchableOpacity key={t} style={s.navBtn} onPress={()=>{setTab(t);setSearch('')}}><Text style={[s.navIcon,tab===t&&s.navActive]}>{ic}</Text><Text style={[s.navLabel,tab===t&&s.navActive]}>{t}</Text></TouchableOpacity>)}</View>
     <Modal visible={modal} animationType="slide" onRequestClose={()=>setModal(false)}>
       <SafeAreaView style={s.modalSafe}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1}}>
