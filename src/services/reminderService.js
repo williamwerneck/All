@@ -10,7 +10,6 @@ Notifications.setNotificationHandler({
   }),
 });
 
-const CHANNEL_ID = 'all-reminders';
 // Keep a safety margin below iOS' pending-notification ceiling.
 const MAX_PENDING_REMINDERS = 60;
 let reminderQueue = Promise.resolve();
@@ -332,7 +331,7 @@ export function syncAllItemReminders(items, { requestPermission = false, soundEn
             ? {
                 type: Notifications.SchedulableTriggerInputTypes.DATE,
                 date: candidate.reminderDate,
-                ...(androidChannelReady ? { channelId: CHANNEL_ID } : {}),
+                ...(androidChannelReady ? { channelId: activeChannelId } : {}),
               }
             : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: candidate.reminderDate },
         });
