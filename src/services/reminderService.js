@@ -273,14 +273,16 @@ export function syncAllItemReminders(items, { requestPermission = false } = {}) 
       };
     }
 
-    const permissionSnapshot = await Notifications.getPermissionsAsync();
+    const permissionBefore = await Notifications.getPermissionsAsync();
     const permissionAllowed = requestPermission
       ? await requestReminderPermission()
-      : permissionIsAllowed(permissionSnapshot);
+      : permissionIsAllowed(permissionBefore);
+    const permissionAfter = await Notifications.getPermissionsAsync();
     const channelSnapshot = {
       androidChannelReady,
       channelId: CHANNEL_ID,
-      permission: permissionSnapshot,
+      permissionBefore,
+      permissionAfter,
       permissionAllowed,
     };
     console.info('[ALL][REMINDERS] Diagnóstico antes do agendamento:', {
