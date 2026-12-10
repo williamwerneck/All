@@ -59,8 +59,9 @@ export default function App() {
   useEffect(() => {
     if (!ready) return;
     const syncAllReminders = () => {
-      items.filter(item => (item.dates || []).some(entry => entry.reminder?.enabled))
-        .forEach(item => syncItemReminders(item).catch(() => {}));
+      // Reconcile every item so stale notifications are also removed when
+      // a reminder was disabled or its date entry was deleted.
+      items.forEach(item => syncItemReminders(item).catch(() => {}));
     };
     syncAllReminders();
     const subscription = AppState.addEventListener('change', state => {
