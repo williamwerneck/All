@@ -6,6 +6,8 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
 import { PURPLE, LILAC, SOFT } from './src/theme/colors';
+import Header from './src/components/Header';
+import ItemCard from './src/components/ItemCard';
 import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/item';
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
@@ -45,26 +47,19 @@ export default function App() {
     if(!result.canceled) setDraft(d=>({...d,image:result.assets[0].uri}));
   };
 
-  const Header = ({title,sub}) => <View style={s.header}><View><Text style={s.brand}>ALL</Text><Text style={s.heading}>{title}</Text>{!!sub&&<Text style={s.sub}>{sub}</Text>}</View><TouchableOpacity style={s.addCircle} onPress={openNew}><Text style={s.addPlus}>＋</Text></TouchableOpacity></View>;
-  const ItemCard = ({item}) => <TouchableOpacity style={s.itemCard} onPress={()=>openEdit(item)} onLongPress={()=>remove(item.id)}>
-    <View style={s.itemThumb}>{item.image?<Image source={{uri:item.image}} style={s.thumbImg}/>:<Text style={s.thumbIcon}>▣</Text>}</View>
-    <View style={{flex:1}}><Text style={s.itemName}>{item.name}</Text><Text style={s.itemMeta}>{item.category} · {item.quantity||'1'} {item.unit||'unidade'}</Text>{item.date?<Text style={s.itemDate}>◷ {item.date}</Text>:null}</View>
-    <Text style={s.chevron}>›</Text>
-  </TouchableOpacity>;
-
   const Home = () => <ScrollView contentContainerStyle={s.content}>
-    <Header title="Tudo organizado." sub="Nada importante fica para trás."/>
+    <Header title="Tudo organizado." sub="Nada importante fica para trás." onAdd={openNew}/>
     <View style={s.hero}><Text style={s.heroLabel}>SEU ALL, EM UM SÓ LUGAR</Text><Text style={s.heroNumber}>{items.length}</Text><Text style={s.heroText}>itens organizados</Text><TouchableOpacity style={s.heroButton} onPress={openNew}><Text style={s.heroButtonText}>＋  Adicionar item</Text></TouchableOpacity></View>
     <Text style={s.sectionTitle}>Próximos compromissos</Text>
-    {upcoming.slice(0,4).length ? upcoming.slice(0,4).map(i=><ItemCard key={i.id} item={i}/>) : <View style={s.empty}><Text style={s.emptyIcon}>◷</Text><Text style={s.emptyTitle}>Sua agenda está livre</Text><Text style={s.emptyText}>Cadastre uma validade, garantia ou prazo para vê-lo aqui.</Text></View>}
+    {upcoming.slice(0,4).length ? upcoming.slice(0,4).map(i=><ItemCard key={i.id} item={i} onPress={()=>openEdit(i)} onLongPress={()=>remove(i.id)}/>) : <View style={s.empty}><Text style={s.emptyIcon}>◷</Text><Text style={s.emptyTitle}>Sua agenda está livre</Text><Text style={s.emptyText}>Cadastre uma validade, garantia ou prazo para vê-lo aqui.</Text></View>}
     <Text style={s.sectionTitle}>Acesso rápido</Text><View style={s.quickRow}>{['Itens','Calendário','Pastas'].map(t=><TouchableOpacity key={t} style={s.quick} onPress={()=>setTab(t)}><Text style={s.quickIcon}>{t==='Itens'?'▤':t==='Calendário'?'▦':'▰'}</Text><Text style={s.quickText}>{t}</Text></TouchableOpacity>)}</View>
   </ScrollView>;
 
-  const Items = () => <ScrollView contentContainerStyle={s.content}><Header title="Meus itens" sub="Tudo o que você precisa acompanhar."/><TextInput style={s.search} placeholder="Buscar itens..." value={search} onChangeText={setSearch}/>{filtered.length?filtered.map(i=><ItemCard key={i.id} item={i}/>):<View style={s.empty}><Text style={s.emptyTitle}>Nenhum item encontrado</Text><Text style={s.emptyText}>Adicione seu primeiro registro ao ALL.</Text></View>}</ScrollView>;
+  const Items = () => <ScrollView contentContainerStyle={s.content}><Header title="Meus itens" sub="Tudo o que você precisa acompanhar." onAdd={openNew}/><TextInput style={s.search} placeholder="Buscar itens..." value={search} onChangeText={setSearch}/>{filtered.length?filtered.map(i=><ItemCard key={i.id} item={i} onPress={()=>openEdit(i)} onLongPress={()=>remove(i.id)}/>):<View style={s.empty}><Text style={s.emptyTitle}>Nenhum item encontrado</Text><Text style={s.emptyText}>Adicione seu primeiro registro ao ALL.</Text></View>}</ScrollView>;
 
   const Folders = () => {
     const groups = [...new Set(items.map(i=>i.category||'Geral'))];
-    return <ScrollView contentContainerStyle={s.content}><Header title="Minhas pastas" sub="Organize do seu jeito."/>
+    return <ScrollView contentContainerStyle={s.content}><Header title="Minhas pastas" sub="Organize do seu jeito." onAdd={openNew}/>
       {groups.length?groups.map(g=><TouchableOpacity key={g} style={s.folder} onPress={()=>{setSearch(g);setTab('Itens')}}><Text style={s.folderIcon}>▰</Text><View style={{flex:1}}><Text style={s.itemName}>{g}</Text><Text style={s.itemMeta}>{items.filter(i=>i.category===g).length} itens</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>):<View style={s.empty}><Text style={s.emptyTitle}>Comece criando seus registros</Text><Text style={s.emptyText}>As categorias aparecerão aqui automaticamente.</Text></View>}
     </ScrollView>;
   };
@@ -74,7 +69,7 @@ export default function App() {
     const dates = new Set(items.map(i=>i.date).filter(Boolean));
     const cells=[...Array(first).fill(null),...Array(count).fill(0).map((_,i)=>i+1)];
     while(cells.length%7) cells.push(null);
-    return <ScrollView contentContainerStyle={s.content}><Header title="Calendário" sub="Datas de todas as áreas do ALL."/>
+    return <ScrollView contentContainerStyle={s.content}><Header title="Calendário" sub="Datas de todas as áreas do ALL." onAdd={openNew}/>
       <View style={s.monthHead}><TouchableOpacity onPress={()=>setMonth(new Date(y,m-1,1))}><Text style={s.monthArrow}>‹</Text></TouchableOpacity><Text style={s.monthTitle}>{month.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</Text><TouchableOpacity onPress={()=>setMonth(new Date(y,m+1,1))}><Text style={s.monthArrow}>›</Text></TouchableOpacity></View>
       <View style={s.calendarGrid}>{['D','S','T','Q','Q','S','S'].map((d,i)=><Text key={i} style={s.weekDay}>{d}</Text>)}{cells.map((d,i)=><View key={i} style={s.dayCell}>{d?<View style={[s.dayBubble,dates.has(`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`)&&s.dayMarked]}><Text style={[s.dayText,dates.has(`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`)&&s.dayTextMarked]}>{d}</Text></View>:null}</View>)}</View>
       <Text style={s.sectionTitle}>Próximas datas</Text>{upcoming.length?upcoming.map(i=><ItemCard key={i.id} item={i}/>):<Text style={s.emptyText}>As datas cadastradas nos seus itens aparecerão aqui.</Text>}
@@ -105,9 +100,9 @@ export default function App() {
 }
 
 const s=StyleSheet.create({
- safe:{flex:1,backgroundColor:'#FBF8FD'},content:{padding:20,paddingBottom:28},header:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:20},brand:{fontSize:13,fontWeight:'900',letterSpacing:3,color:PURPLE,marginBottom:7},heading:{fontSize:25,fontWeight:'800',color:'#251B2D'},sub:{fontSize:12,color:'#716879',marginTop:5},addCircle:{width:42,height:42,borderRadius:21,backgroundColor:PURPLE,alignItems:'center',justifyContent:'center'},addPlus:{color:'white',fontSize:26,marginTop:-3},
+ safe:{flex:1,backgroundColor:'#FBF8FD'},content:{padding:20,paddingBottom:28},
  hero:{backgroundColor:PURPLE,borderRadius:22,padding:20,marginBottom:25},heroLabel:{fontSize:9,color:'#EAD6F8',letterSpacing:1.4,fontWeight:'700'},heroNumber:{fontSize:43,color:'white',fontWeight:'800',marginTop:7},heroText:{fontSize:13,color:'#F1E4FA'},heroButton:{alignSelf:'flex-start',backgroundColor:'white',paddingHorizontal:15,paddingVertical:10,borderRadius:13,marginTop:18},heroButtonText:{color:PURPLE,fontWeight:'800',fontSize:12},
- sectionTitle:{fontSize:16,fontWeight:'800',color:'#251B2D',marginTop:12,marginBottom:12},itemCard:{flexDirection:'row',alignItems:'center',backgroundColor:'white',borderRadius:16,padding:12,marginBottom:9,borderWidth:1,borderColor:'#F0EAF4'},itemThumb:{width:43,height:43,borderRadius:12,backgroundColor:SOFT,alignItems:'center',justifyContent:'center',marginRight:12,overflow:'hidden'},thumbImg:{width:43,height:43},thumbIcon:{fontSize:20,color:PURPLE},itemName:{fontSize:13,fontWeight:'800',color:'#251B2D'},itemMeta:{fontSize:10,color:'#716879',marginTop:4},itemDate:{fontSize:10,color:PURPLE,marginTop:4,fontWeight:'700'},chevron:{fontSize:25,color:'#B9AFC1',paddingHorizontal:5},
+ sectionTitle:{fontSize:16,fontWeight:'800',color:'#251B2D',marginTop:12,marginBottom:12},
  empty:{alignItems:'center',padding:24,backgroundColor:'white',borderRadius:16,borderWidth:1,borderColor:'#F0EAF4'},emptyIcon:{fontSize:25,color:LILAC,marginBottom:7},emptyTitle:{fontWeight:'800',color:'#251B2D',fontSize:13},emptyText:{color:'#716879',fontSize:11,textAlign:'center',marginTop:6,lineHeight:16},
  quickRow:{flexDirection:'row',gap:10},quick:{flex:1,backgroundColor:'white',borderRadius:15,padding:14,alignItems:'center'},quickIcon:{fontSize:22,color:PURPLE},quickText:{fontSize:11,color:'#51465B',fontWeight:'700',marginTop:7},
  nav:{height:65,backgroundColor:'white',borderTopWidth:1,borderTopColor:'#EEE7F2',flexDirection:'row',justifyContent:'space-around',alignItems:'center'},navBtn:{alignItems:'center',flex:1},navIcon:{fontSize:20,color:'#A89EAF'},navLabel:{fontSize:9,color:'#A89EAF',marginTop:3},navActive:{color:PURPLE,fontWeight:'800'},
