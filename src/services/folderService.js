@@ -23,3 +23,10 @@ export function getFolderItems(folder, items) {
 export function addFolder(folders, folder) {
   return [...folders, normalizeFolder(folder)];
 }
+
+export function removeItemFromAllFolders(folders, itemId) {
+  return folders.map(folder => ({
+    ...folder,
+    itemIds: (folder.itemIds || []).filter(id => id !== itemId),
+  }));
+}
