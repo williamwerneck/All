@@ -91,10 +91,10 @@ async function syncItemRemindersNow(item, { requestPermission = false } = {}) {
   );
   if (!entries.length) return { status: 'no-reminders', scheduled: 0 };
 
-  const permission = requestPermission
+  const permissionAllowed = requestPermission
     ? await requestReminderPermission()
-    : await Notifications.getPermissionsAsync();
-  if (!permissionIsAllowed(permission)) return { status: 'permission-denied', scheduled: 0 };
+    : permissionIsAllowed(await Notifications.getPermissionsAsync());
+  if (!permissionAllowed) return { status: 'permission-denied', scheduled: 0 };
 
   const alreadyScheduled = await Notifications.getAllScheduledNotificationsAsync();
   let remaining = Math.max(0, MAX_PENDING_REMINDERS - alreadyScheduled.length);
