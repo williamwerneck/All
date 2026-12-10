@@ -3,7 +3,7 @@ import { ScrollView, Text, View, TouchableOpacity, StyleSheet, Modal, TextInput,
 import Header from '../components/Header';
 import { getCalendarEvents, DATE_TYPE_LABELS, DATE_TYPES } from '../domain/dateEntry';
 import { PURPLE, SOFT } from '../theme/colors';
-import { formatDateForInput, parseDateInput } from '../domain/dateFormat';
+import { formatDateForInput, parseDateInput, formatDateTyping, formatTimeTyping } from '../domain/dateFormat';
 
 const TYPE_COLORS = {
   [DATE_TYPES.VALIDITY]: '#D95C68', [DATE_TYPES.WARRANTY]: '#5487C7',
@@ -115,10 +115,10 @@ export default function CalendarScreen({items,month,onMonthChange,onAdd,onOpenIt
       <View style={s.quickHeader}><TouchableOpacity onPress={()=>setQuickVisible(false)}><Text style={s.cancelText}>Cancelar</Text></TouchableOpacity><Text style={s.quickModalTitle}>Novo lembrete</Text><TouchableOpacity onPress={saveQuickReminder}><Text style={s.saveText}>Salvar</Text></TouchableOpacity></View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.quickForm}>
         <Text style={s.inputLabel}>Nome do compromisso *</Text><TextInput style={s.textInput} value={quickTitle} onChangeText={setQuickTitle} placeholder="Ex.: Consulta médica" placeholderTextColor="#A89EAF" returnKeyType="done"/>
-        <Text style={s.inputLabel}>Data (DD/MM/AAAA)</Text><TextInput style={s.textInput} value={quickDate} onChangeText={setQuickDate} placeholder="31/12/2026" placeholderTextColor="#A89EAF" keyboardType="numbers-and-punctuation" maxLength={10}/>
+        <Text style={s.inputLabel}>Data (DD/MM/AAAA)</Text><TextInput style={s.textInput} value={quickDate} onChangeText={value=>setQuickDate(formatDateTyping(value))} placeholder="DD/MM/AAAA" placeholderTextColor="#A89EAF" keyboardType="number-pad" maxLength={10}/>
         <Text style={s.inputLabel}>Tipo</Text><View style={s.typeChoices}>{Object.values(DATE_TYPES).map(t=><TouchableOpacity key={t} style={[s.typeChoice,quickType===t&&s.typeChoiceActive]} onPress={()=>setQuickType(t)}><Text style={[s.typeChoiceText,quickType===t&&s.typeChoiceTextActive]}>{DATE_TYPE_LABELS[t]}</Text></TouchableOpacity>)}</View>
         <View style={s.switchRow}><View style={{flex:1}}><Text style={s.inputLabel}>Notificação no aparelho</Text><Text style={s.helperText}>Receba um aviso no dia do compromisso.</Text></View><Switch value={quickReminder} onValueChange={setQuickReminder} trackColor={{false:'#D8D1DE',true:'#CBB4E0'}} thumbColor={quickReminder?PURPLE:'#F8F6FA'}/></View>
-        {quickReminder?<><Text style={s.inputLabel}>Horário do aviso</Text><TextInput style={s.textInput} value={quickTime} onChangeText={setQuickTime} placeholder="09:00" placeholderTextColor="#A89EAF" keyboardType="numbers-and-punctuation"/></>:null}
+        {quickReminder?<><Text style={s.inputLabel}>Horário do aviso</Text><TextInput style={s.textInput} value={quickTime} onChangeText={value=>setQuickTime(formatTimeTyping(value))} placeholder="HH:MM" placeholderTextColor="#A89E9F" keyboardType="number-pad" maxLength={5}/></>:null}
         <Text style={s.inputLabel}>Observações (opcional)</Text><TextInput style={[s.textInput,s.notesInput]} value={quickNotes} onChangeText={setQuickNotes} placeholder="Detalhes adicionais..." placeholderTextColor="#A89EAF" multiline/>
         <Text style={s.helperText}>O lembrete será salvo na organização atualmente selecionada.</Text>
         <TouchableOpacity style={s.saveReminderButton} onPress={saveQuickReminder}><Text style={s.saveReminderButtonText}>Salvar lembrete</Text></TouchableOpacity>
