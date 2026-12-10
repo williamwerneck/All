@@ -75,3 +75,13 @@ As quatro telas principais foram extraídas de `App.js` para componentes indepen
 - `CalendarScreen.js`: navegação mensal e datas cadastradas.
 
 O componente raiz mantém o estado, persistência, navegação inferior e modal de cadastro/edição; as telas recebem dados e ações por props. Essa separação é estrutural e preserva a interface atual, sem antecipar módulos ainda não implementados.
+
+### Serviço de operações dos itens
+
+`src/services/itemService.js` centraliza operações puras reutilizáveis:
+
+- `filterItems`: pesquisa por nome, categoria e localização.
+- `upsertItem`: inclui ou atualiza um item sem duplicar seu identificador.
+- `removeItemById`: remove um registro pelo identificador.
+
+O serviço não acessa armazenamento nem depende de componentes React Native. A persistência continua isolada em `src/storage/itemStorage.js`.
