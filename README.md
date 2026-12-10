@@ -32,7 +32,11 @@ Esta é uma **base MVP inicial**, não uma versão comercial pronta para publica
 - iOS bundleIdentifier: `com.werneck.all`
 
 ## Estrutura
-- `App.js`: interface e lógica inicial.
+- `App.js`: ponto de entrada e composição da interface inicial.
+- `src/components/Field.js`: componente reutilizável de campo de formulário.
+- `src/domain/item.js`: criação, validação de data e ordenação de itens.
+- `src/storage/itemStorage.js`: persistência local isolada em AsyncStorage.
+- `src/theme/colors.js`: tokens centrais da identidade visual.
 - `app.json`: configuração Expo e identificadores das lojas.
 - `package.json`: dependências e comandos.
 - `eas.json`: perfis de compilação na nuvem.
