@@ -121,7 +121,7 @@ export default function App() {
     if(dateEntries.some(entry => entry.recurrence?.frequency && !entry.date)) return Alert.alert('Data inicial obrigatória','Informe a data antes de configurar a repetição.');
     if(dateEntries.some(entry => entry.recurrence?.endDate && (!isValidISODate(entry.recurrence.endDate) || entry.recurrence.endDate < entry.date))) return Alert.alert('Fim da repetição inválido','Informe uma data final válida, igual ou posterior à data inicial.');
     const primaryDate = dateEntries.find(entry => entry.date)?.date || '';
-    const itemToSave = { ...draft, date: primaryDate, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' };
+    const itemToSave = { ...draft, date: primaryDate, dates: dateEntries, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' };
     const nextItems = upsertItem(itemsRef.current, itemToSave);
     const shouldRequestPermission = dateEntries.some(entry => entry.reminder?.enabled);
     const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: shouldRequestPermission }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: { [itemToSave.id]: { status: 'error', errorMessage: error?.message || String(error) } } }));
