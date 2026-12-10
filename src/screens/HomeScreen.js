@@ -53,7 +53,7 @@ export default function HomeScreen({ items, onAdd, onOpenItem, onNavigate, onGlo
 
   return <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
     <View style={s.hero}>
-      <View style={s.heroTop}><View><Text style={s.brand}>ALL</Text><Text style={s.greeting}>{greeting}!</Text><Text style={s.subtitle}>Tudo organizado. Nada importante fica para trás.</Text></View>
+      <View style={s.heroTop}><View style={s.brandBlock}><Text style={s.brand}>ALL</Text><Text style={s.brandSlogan}>Organize sua vida</Text><Text style={s.greeting}>{greeting}</Text></View>
         <TouchableOpacity style={s.settings} onPress={()=>onNavigate('Mais')} accessibilityRole="button" accessibilityLabel="Configurações"><Text style={s.settingsGlyph}>⚙</Text></TouchableOpacity>
       </View>
       <View style={s.searchBox}><Text style={s.searchIcon}>⌕</Text><TextInput value={query} onChangeText={setQuery} onSubmitEditing={submitSearch} returnKeyType="search" placeholder="Buscar em todos os campos dos itens" placeholderTextColor="#A99BB5" style={s.searchInput}/><TouchableOpacity onPress={submitSearch}><Text style={s.searchAction}>Buscar</Text></TouchableOpacity></View>
@@ -86,9 +86,11 @@ const s=StyleSheet.create({
  content:{paddingBottom:30},
  hero:{backgroundColor:DEEP,paddingHorizontal:20,paddingTop:22,paddingBottom:24,borderBottomLeftRadius:28,borderBottomRightRadius:28},
  heroTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20},
- brand:{fontSize:15,fontWeight:'900',letterSpacing:4,color:'#FFFFFF'},
- greeting:{fontSize:29,fontWeight:'900',color:'#FFFFFF',marginTop:8},
- subtitle:{fontSize:12,color:'#E9D8F7',marginTop:5},
+ brandBlock:{flex:1},
+ brand:{fontSize:29,fontWeight:'900',letterSpacing:6,color:'#FFFFFF'},
+ brandSlogan:{fontSize:11,fontWeight:'700',letterSpacing:0.4,color:'#E9D8F7',marginTop:1},
+ greeting:{fontSize:12,fontWeight:'700',color:'#E9D8F7',marginTop:10},
+ 
  settings:{width:42,height:42,borderRadius:21,backgroundColor:'rgba(255,255,255,0.16)',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.24)'},
  settingsGlyph:{fontSize:20,color:'#FFFFFF'},
  searchBox:{height:48,backgroundColor:'#FFFFFF',borderRadius:15,flexDirection:'row',alignItems:'center',paddingHorizontal:13,marginBottom:21},
@@ -96,8 +98,8 @@ const s=StyleSheet.create({
  heroBottom:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
  heroEyebrow:{fontSize:9,letterSpacing:1.5,fontWeight:'900',color:'#DCC2F1'},
  heroCount:{fontSize:34,fontWeight:'900',color:'#FFFFFF',marginTop:2},heroCountLabel:{fontSize:12,color:'#F2E8FA'},
- addButton:{backgroundColor:'#FFFFFF',borderRadius:16,minWidth:108,paddingHorizontal:15,paddingVertical:10,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:5},
- addPlus:{fontSize:21,color:PURPLE,fontWeight:'500'},addLabel:{fontSize:11,color:PURPLE,fontWeight:'900'},
+ addButton:{backgroundColor:'#FFFFFF',borderRadius:17,minWidth:146,minHeight:54,paddingHorizontal:18,paddingVertical:13,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:7,borderWidth:1,borderColor:'#E9D8F7',shadowColor:'#2D064A',shadowOpacity:0.22,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:4},
+ addPlus:{fontSize:25,color:PURPLE,fontWeight:'700'},addLabel:{fontSize:13,color:PURPLE,fontWeight:'900'},
  summaryWrap:{paddingHorizontal:18,paddingTop:20},
  summaryHeading:{marginBottom:11},sectionTitle:{fontSize:15,fontWeight:'900',color:'#251B2D'},summaryCaption:{fontSize:10,color:'#8A8091',marginTop:3},
  summaryGrid:{flexDirection:'row',gap:9},
