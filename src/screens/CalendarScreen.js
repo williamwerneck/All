@@ -34,8 +34,8 @@ export default function CalendarScreen({ items, month, onMonthChange, onAdd, onO
   const eventsByDate = useMemo(() => {
     const grouped = {};
     events.forEach(event => {
-      if (!grouped[event.entry.date]) grouped[event.entry.date] = [];
-      grouped[event.entry.date].push(event);
+      if (!grouped[event.occurrenceDate]) grouped[event.occurrenceDate] = [];
+      grouped[event.occurrenceDate].push(event);
     });
     return grouped;
   }, [events]);
@@ -46,7 +46,7 @@ export default function CalendarScreen({ items, month, onMonthChange, onAdd, onO
     onMonthChange(nextMonth);
     setSelectedDate(isoDate(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 1));
   };
-  const monthEvents = events.filter(event => event.entry.date.startsWith(isoDate(y, m + 1, 1).slice(0, 7)));
+  const monthEvents = events;
 
   return <ScrollView contentContainerStyle={s.content}>
     <Header title="Calendário" sub="Acompanhe todas as datas do ALL." onAdd={onAdd}/>
