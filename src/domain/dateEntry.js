@@ -21,7 +21,7 @@ export function createDateEntry(overrides = {}) {
     type: DATE_TYPES.VALIDITY,
     label: '',
     date: '',
-    reminder: null,
+    reminder: { enabled: false, time: '09:00', daysBefore: 0 },
     completed: false,
     recurrence: null,
     ...overrides,
