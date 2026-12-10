@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { PURPLE, SOFT } from '../theme/colors';
+import { PURPLE } from '../theme/colors';
 
 export default function SuggestionField({
   label,
@@ -59,12 +59,11 @@ export default function SuggestionField({
             <TouchableOpacity
               key={suggestion}
               style={[styles.suggestion, index === filteredSuggestions.length - 1 && styles.lastSuggestion]}
-              onPressIn={() => chooseSuggestion(suggestion)}
+              onPress={() => chooseSuggestion(suggestion)}
               accessibilityRole="button"
               accessibilityLabel={'Selecionar ' + suggestion}
             >
               <Text style={styles.suggestionText}>{suggestion}</Text>
-              <Text style={styles.suggestionAction}>Usar</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -106,5 +105,4 @@ const styles = StyleSheet.create({
   },
   lastSuggestion: { borderBottomWidth: 0 },
   suggestionText: { fontSize: 12, color: '#35283D', fontWeight: '700' },
-  suggestionAction: { fontSize: 10, color: PURPLE, fontWeight: '900' },
 });
