@@ -183,3 +183,17 @@ A ação **Criar lembrete** permite cadastrar um compromisso diretamente no cale
 ## Formato brasileiro de datas
 
 As datas exibidas nos formulários de itens e na criação rápida de lembretes usam o padrão brasileiro **DD/MM/AAAA**. Na gravação, os valores são convertidos e persistidos no formato ISO **AAAA-MM-DD**, preservando a ordenação cronológica, as regras de recorrência e a compatibilidade com os dados já existentes. A edição converte novamente os valores ISO para apresentação brasileira. Datas inválidas são rejeitadas antes de salvar; datas legadas em ISO continuam sendo aceitas pelo conversor.
+
+
+### Atualização para Expo SDK 58
+
+O projeto está sendo migrado para Expo SDK 58, com React Native 0.88.2 e React 19.3.0. O ambiente de desenvolvimento e CI deve usar Node.js 22.13 ou superior (Node 24.3+ também é compatível).
+
+Após instalar as dependências, valide o alinhamento com:
+```bash
+npx expo install --check
+npx expo-doctor
+npm run test:domain
+```
+
+A atualização do SDK exige reinstalar as dependências e, quando aplicável, gerar novamente os projetos nativos e recompilar o aplicativo. O Expo Go precisa corresponder ao SDK do projeto. A validação final de notificações e módulos nativos deve ser feita em um development build, além do Expo Go.
