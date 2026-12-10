@@ -19,7 +19,8 @@
     "react-native": "0.88.2"
   },
   "devDependencies": {
-    "@babel/core": "^7.25.2"
+    "@babel/core": "^7.25.2",
+    "babel-preset-expo": "~58.0.28"
   },
   "engines": {
     "node": ">=22.13.0"
