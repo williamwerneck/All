@@ -112,6 +112,34 @@ export default function App() {
     setItems(old => old.map(item => item.id === itemId ? updatedItem : item));
     syncItemReminders(updatedItem).catch(() => {});
   };
+  const createCalendarReminder = async ({ title, date, type, time, reminderEnabled, notes }) => {
+    if (!String(title || '').trim()) return Alert.alert('Título obrigatório', 'Informe o nome do compromisso.');
+    if (!isValidISODate(date)) return Alert.alert('Data inválida', 'Informe a data no formato AAAA-MM-DD.');
+    if (reminderEnabled && !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(String(time || '09:00'))) {
+      return Alert.alert('Horário inválido', 'Informe o horário no formato 24 horas, por exemplo 09:00.');
+    }
+    const entry = createDateEntry({
+      type,
+      date,
+      reminder: { enabled: Boolean(reminderEnabled), time: time || '09:00', daysBefore: 0 },
+    });
+    const newItem = {
+      ...createBlankItem(),
+      name: String(title).trim(),
+      category: 'Geral',
+      organizationId: activeOrganization?.id || 'org-personal',
+      date,
+      dates: [entry],
+      notes: String(notes || '').trim(),
+    };
+    const reminderResult = await syncItemReminders(newItem, { requestPermission: true }).catch(() => ({ status: 'error' }));
+    setItems(old => upsertItem(old, newItem));
+    if (reminderResult.status === 'permission-denied') {
+      Alert.alert('Notificações desativadas', 'O compromisso foi salvo, mas o sistema não autorizou os lembretes.');
+    } else if (reminderResult.status === 'error') {
+      Alert.alert('Lembrete não agendado', 'O compromisso foi salvo, mas não foi possível agendar a notificação neste aparelho.');
+    }
+  };
   const pickImage = async camera => {
     try {
       const result = await pickItemImage(camera);
@@ -127,7 +155,7 @@ export default function App() {
   const screens = {
     'Início': () => <HomeScreen items={organizationItems} upcoming={upcoming} onAdd={openNew} onOpenItem={openEdit} onRemove={remove} onNavigate={setTab}/>,
     'Itens': () => <ItemsScreen filteredItems={filtered} search={search} onSearchChange={setSearch} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
-    'Calendário': () => <CalendarScreen items={organizationItems} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onToggleDate={toggleDateCompletion}/>,
+    'Calendário': () => <CalendarScreen items={organizationItems} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onToggleDate={toggleDateCompletion} onCreateReminder={createCalendarReminder}/>,
     'Pastas': () => <FoldersScreen folders={organizationFolders} items={organizationItems} onAddFolder={(name,parentId)=>{setFolders(old=>addFolder(old,createFolder({name,parentId,organizationId:activeOrganization?.id || 'org-personal'})));}} onToggleItem={(folderId,itemId)=>{setFolders(old=>{const folder=old.find(entry=>entry.id===folderId);return folder?.itemIds.includes(itemId)?removeItemFromFolder(old,folderId,itemId):addItemToFolder(old,folderId,itemId);});}}/>
   };
   const Screen=screens[tab]||screens['Início'];
