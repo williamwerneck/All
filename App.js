@@ -79,6 +79,7 @@ export default function App() {
     if(!draft.name.trim()) return Alert.alert('Nome obrigatório','Informe o nome do item.');
     const dateEntries = Array.isArray(draft.dates) ? draft.dates : [];
     if(dateEntries.some(entry => entry.date && !isValidISODate(entry.date))) return Alert.alert('Data inválida','Confira as datas. Use o formato AAAA-MM-DD.');
+    if(dateEntries.some(entry => entry.reminder?.enabled && !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(String(entry.reminder.time || '09:00')))) return Alert.alert('Horário inválido','Informe o horário no formato 24 horas, por exemplo 09:00.');
     const primaryDate = dateEntries.find(entry => entry.date)?.date || '';
     const itemToSave = { ...draft, date: primaryDate, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' };
     const reminderResult = await syncItemReminders(itemToSave, { requestPermission: true }).catch(() => ({ status: 'error' }));
