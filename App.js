@@ -6,7 +6,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { PURPLE, LILAC, SOFT } from './src/theme/colors';
 import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/item';
-import { createDateEntry, DATE_TYPES, DATE_TYPE_LABELS } from './src/domain/dateEntry';
+import { createDateEntry, DATE_TYPES, DATE_TYPE_LABELS, setDateEntryCompleted } from './src/domain/dateEntry';
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
 import { pickItemImage } from './src/services/imagePicker';
@@ -100,7 +100,7 @@ export default function App() {
   const screens = {
     'Início': () => <HomeScreen items={organizationItems} upcoming={upcoming} onAdd={openNew} onOpenItem={openEdit} onRemove={remove} onNavigate={setTab}/>,
     'Itens': () => <ItemsScreen filteredItems={filtered} search={search} onSearchChange={setSearch} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
-    'Calendário': () => <CalendarScreen items={organizationItems} upcoming={upcoming} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
+    'Calendário': () => <CalendarScreen items={organizationItems} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onToggleDate={(itemId,entryId,completed)=>setItems(old=>old.map(item=>item.id===itemId?setDateEntryCompleted(item,entryId,completed):item))}/>,
     'Pastas': () => <FoldersScreen folders={organizationFolders} items={organizationItems} onAddFolder={(name,parentId)=>{setFolders(old=>addFolder(old,createFolder({name,parentId,organizationId:activeOrganization?.id || 'org-personal'})));}} onToggleItem={(folderId,itemId)=>{setFolders(old=>{const folder=old.find(entry=>entry.id===folderId);return folder?.itemIds.includes(itemId)?removeItemFromFolder(old,folderId,itemId):addItemToFolder(old,folderId,itemId);});}}/>
   };
   const Screen=screens[tab]||screens['Início'];
