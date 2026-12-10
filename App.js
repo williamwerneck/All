@@ -193,7 +193,7 @@ export default function App() {
               <View style={s.dateEntryTop}><Text style={s.dateEntryNumber}>DATA {index+1}</Text><TouchableOpacity onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).filter(item=>item.id!==entry.id)}))}><Text style={s.removeDate}>Remover</Text></TouchableOpacity></View>
               <View style={s.dateTypeWrap}>{Object.values(DATE_TYPES).map(type=><TouchableOpacity key={type} style={[s.dateTypeChip,entry.type===type&&s.dateTypeChipActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,type}:item)}))}><Text style={[s.dateTypeText,entry.type===type&&s.dateTypeTextActive]}>{DATE_TYPE_LABELS[type]}</Text></TouchableOpacity>)}</View>
               {entry.type===DATE_TYPES.CUSTOM?<Field label="Nome da data" value={entry.label||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,label:v}:item)}))} placeholder="Ex.: Revisão anual"/>:null}
-              <Field label="Data (DD/MM/AAAA)" value={entry.date||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,date:v}:item)}))} placeholder="31/12/2026"/>
+              <Field label="Data (DD/MM/AAAA)" value={entry.date||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,date:v}:item)}))} placeholder="31/12/2026" keyboardType="numbers-and-punctuation" maxLength={10}/>
               <View style={s.recurrenceBox}>
                 <TouchableOpacity style={s.reminderToggle} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:item.recurrence?null:{frequency:RECURRENCE_TYPES.WEEKLY,endDate:''},completed:false,completedDates:[]}:item)}))}>
                   <Text style={s.reminderToggleText}>{entry.recurrence?.frequency?'✓ Repetição ativada':'＋ Repetir esta data'}</Text>
@@ -201,7 +201,7 @@ export default function App() {
                 {entry.recurrence?.frequency?<View style={s.reminderOptions}>
                   <Text style={s.reminderLabel}>Frequência</Text>
                   <View style={s.reminderChoices}>{Object.values(RECURRENCE_TYPES).map(frequency=><TouchableOpacity key={frequency} style={[s.reminderChoice,entry.recurrence.frequency===frequency&&s.reminderChoiceActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:{...item.recurrence,frequency}}:item)}))}><Text style={[s.reminderChoiceText,entry.recurrence.frequency===frequency&&s.reminderChoiceTextActive]}>{RECURRENCE_LABELS[frequency]}</Text></TouchableOpacity>)}</View>
-                  <Field label="Repetir até (opcional, DD/MM/AAAA)" value={entry.recurrence.endDate||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:{...item.recurrence,endDate:v}}:item)}))} placeholder="31/12/2027"/>
+                  <Field label="Repetir até (opcional, DD/MM/AAAA)" value={entry.recurrence.endDate||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:{...item.recurrence,endDate:v}}:item)}))} placeholder="31/12/2027" keyboardType="numbers-and-punctuation" maxLength={10}/>
                   <Text style={s.reminderHint}>Sem data final, a repetição continua até você desativá-la.</Text>
                 </View>:<Text style={s.reminderHint}>Crie ocorrências diárias, semanais, mensais ou anuais.</Text>}
               </View>
