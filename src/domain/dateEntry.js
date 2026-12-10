@@ -113,18 +113,14 @@ export function getNextOccurrenceDate(entry, afterDate = new Date()) {
     if (recurrence.frequency === RECURRENCE_TYPES.DAILY) next.setDate(next.getDate() + 1);
     else if (recurrence.frequency === RECURRENCE_TYPES.WEEKLY) next.setDate(next.getDate() + 7);
     else if (recurrence.frequency === RECURRENCE_TYPES.MONTHLY) {
-      const day = next.getDate();
-      next.setDate(1);
-      next.setMonth(next.getMonth() + 1);
-      const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
-      next.setDate(Math.min(day, lastDay));
+      const monthOffset = (candidate.getFullYear() - start.getFullYear()) * 12 + candidate.getMonth() - start.getMonth() + 1;
+      const targetMonth = new Date(start.getFullYear(), start.getMonth() + monthOffset, 1);
+      const lastDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
+      next.setFullYear(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(start.getDate(), lastDay));
     } else if (recurrence.frequency === RECURRENCE_TYPES.YEARLY) {
-      const month = next.getMonth(), day = next.getDate();
-      next.setDate(1);
-      next.setFullYear(next.getFullYear() + 1);
-      next.setMonth(month);
-      const lastDay = new Date(next.getFullYear(), month + 1, 0).getDate();
-      next.setDate(Math.min(day, lastDay));
+      const yearOffset = candidate.getFullYear() - start.getFullYear() + 1;
+      const lastDay = new Date(start.getFullYear() + yearOffset, start.getMonth() + 1, 0).getDate();
+      next.setFullYear(start.getFullYear() + yearOffset, start.getMonth(), Math.min(start.getDate(), lastDay));
     } else return null;
     candidate = next;
     guard += 1;
