@@ -22,6 +22,7 @@ import { addFolder, addItemToFolder, removeItemFromFolder, removeItemFromAllFold
 import { createDefaultOrganizations } from './src/domain/organization';
 import { getOrganizationItems } from './src/services/organizationService';
 import OrganizationSwitcher from './src/components/OrganizationSwitcher';
+import { syncItemReminders, cancelItemReminders } from './src/services/reminderService';
 
 
 export default function App() {
@@ -74,17 +75,28 @@ export default function App() {
     setDraft({ ...item, organizationId: item.organizationId || 'org-personal' });
     setModal(true);
   };
-  const save = () => {
+  const save = async () => {
     if(!draft.name.trim()) return Alert.alert('Nome obrigatório','Informe o nome do item.');
     const dateEntries = Array.isArray(draft.dates) ? draft.dates : [];
     if(dateEntries.some(entry => entry.date && !isValidISODate(entry.date))) return Alert.alert('Data inválida','Confira as datas. Use o formato AAAA-MM-DD.');
     const primaryDate = dateEntries.find(entry => entry.date)?.date || '';
-    setItems(old => upsertItem(old, { ...draft, date: primaryDate, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' }));
+    const itemToSave = { ...draft, date: primaryDate, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' };
+    const reminderResult = await syncItemReminders(itemToSave, { requestPermission: true }).catch(() => ({ status: 'error' }));
+    setItems(old => upsertItem(old, itemToSave));
     setModal(false);
+    if (reminderResult.status === 'permission-denied') Alert.alert('Notificações desativadas','O item foi salvo, mas o sistema não autorizou os lembretes. Você pode ativar as notificações nas configurações do aparelho.');
+    else if (reminderResult.status === 'error') Alert.alert('Lembrete não agendado','O item foi salvo, mas não foi possível agendar a notificação neste aparelho.');
   };
   const remove = id => Alert.alert('Excluir item?','Esta ação não poderá ser desfeita.',[
-    {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>{setItems(old=>removeItemById(old,id));setFolders(old=>removeItemFromAllFolders(old,id));}}
+    {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>{cancelItemReminders(id).catch(()=>{});setItems(old=>removeItemById(old,id));setFolders(old=>removeItemFromAllFolders(old,id));}}
   ]);
+  const toggleDateCompletion = (itemId, entryId, completed) => {
+    const currentItem = items.find(item => item.id === itemId);
+    if (!currentItem) return;
+    const updatedItem = setDateEntryCompleted(currentItem, entryId, completed);
+    setItems(old => old.map(item => item.id === itemId ? updatedItem : item));
+    syncItemReminders(updatedItem).catch(() => {});
+  };
   const pickImage = async camera => {
     try {
       const result = await pickItemImage(camera);
@@ -100,7 +112,7 @@ export default function App() {
   const screens = {
     'Início': () => <HomeScreen items={organizationItems} upcoming={upcoming} onAdd={openNew} onOpenItem={openEdit} onRemove={remove} onNavigate={setTab}/>,
     'Itens': () => <ItemsScreen filteredItems={filtered} search={search} onSearchChange={setSearch} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
-    'Calendário': () => <CalendarScreen items={organizationItems} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onToggleDate={(itemId,entryId,completed)=>setItems(old=>old.map(item=>item.id===itemId?setDateEntryCompleted(item,entryId,completed):item))}/>,
+    'Calendário': () => <CalendarScreen items={organizationItems} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onToggleDate={toggleDateCompletion}/>,
     'Pastas': () => <FoldersScreen folders={organizationFolders} items={organizationItems} onAddFolder={(name,parentId)=>{setFolders(old=>addFolder(old,createFolder({name,parentId,organizationId:activeOrganization?.id || 'org-personal'})));}} onToggleItem={(folderId,itemId)=>{setFolders(old=>{const folder=old.find(entry=>entry.id===folderId);return folder?.itemIds.includes(itemId)?removeItemFromFolder(old,folderId,itemId):addItemToFolder(old,folderId,itemId);});}}/>
   };
   const Screen=screens[tab]||screens['Início'];
@@ -125,6 +137,16 @@ export default function App() {
               <View style={s.dateTypeWrap}>{Object.values(DATE_TYPES).map(type=><TouchableOpacity key={type} style={[s.dateTypeChip,entry.type===type&&s.dateTypeChipActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,type}:item)}))}><Text style={[s.dateTypeText,entry.type===type&&s.dateTypeTextActive]}>{DATE_TYPE_LABELS[type]}</Text></TouchableOpacity>)}</View>
               {entry.type===DATE_TYPES.CUSTOM?<Field label="Nome da data" value={entry.label||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,label:v}:item)}))} placeholder="Ex.: Revisão anual"/>:null}
               <Field label="Data (AAAA-MM-DD)" value={entry.date||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,date:v}:item)}))} placeholder="2026-12-31"/>
+              <View style={s.reminderBox}>
+                <TouchableOpacity style={s.reminderToggle} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{enabled:!item.reminder?.enabled,time:item.reminder?.time||'09:00',daysBefore:item.reminder?.daysBefore||0}}:item)}))}>
+                  <Text style={s.reminderToggleText}>{entry.reminder?.enabled?'✓ Lembrete ativado':'＋ Ativar lembrete'}</Text>
+                </TouchableOpacity>
+                {entry.reminder?.enabled?<View style={s.reminderOptions}>
+                  <Field label="Horário do aviso (24h)" value={entry.reminder.time||'09:00'} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{...item.reminder,time:v}}:item)}))} placeholder="09:00" keyboardType="numbers-and-punctuation"/>
+                  <Text style={s.reminderLabel}>Avisar com antecedência</Text>
+                  <View style={s.reminderChoices}>{[{value:0,label:'No dia'},{value:1,label:'1 dia'},{value:3,label:'3 dias'},{value:7,label:'7 dias'}].map(option=><TouchableOpacity key={option.value} style={[s.reminderChoice,Number(entry.reminder.daysBefore||0)===option.value&&s.reminderChoiceActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{...item.reminder,daysBefore:option.value}}:item)}))}><Text style={[s.reminderChoiceText,Number(entry.reminder.daysBefore||0)===option.value&&s.reminderChoiceTextActive]}>{option.label}</Text></TouchableOpacity>)}</View>
+                </View>:<Text style={s.reminderHint}>Receba um aviso no horário escolhido, no dia do evento ou antes.</Text>}
+              </View>
             </View>)}
             {(draft.dates||[]).length===0?<Text style={s.noDates}>Nenhuma data cadastrada. Adicione validade, garantia, reposição ou compromisso.</Text>:null}
           </View>
