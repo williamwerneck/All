@@ -22,7 +22,7 @@ export default function HomeScreen({ items, onAdd, onOpenItem, onNavigate, onGlo
   const [customize,setCustomize]=useState(false);
   const [visible,setVisible]=useState(DEFAULT_SECTIONS);
   const [layoutLoaded,setLayoutLoaded]=useState(false);
-  useEffect(()=>{AsyncStorage.getItem(HOME_LAYOUT_KEY).then(raw=>{if(raw){const saved=JSON.parse(raw);if(Array.isArray(saved))setVisible(saved.filter(id=>SECTIONS.some(section=>section.id===id));}}).catch(()=>{}).finally(()=>setLayoutLoaded(true));},[]);
+  useEffect(()=>{AsyncStorage.getItem(HOME_LAYOUT_KEY).then(raw=>{if(raw){const saved=JSON.parse(raw);if(Array.isArray(saved))setVisible(saved.filter(id=>SECTIONS.some(section=>section.id===id)));}}).catch(()=>{}).finally(()=>setLayoutLoaded(true));},[]);
   useEffect(()=>{if(layoutLoaded)AsyncStorage.setItem(HOME_LAYOUT_KEY,JSON.stringify(visible)).catch(()=>{});},[visible,layoutLoaded]);
   const today=isoToday();
   const entries=useMemo(()=>items.flatMap(item=>getItemDateEntries(item).filter(entry=>entry.date).map(entry=>({item,entry}))),[items]);
