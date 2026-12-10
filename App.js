@@ -3,7 +3,6 @@ import {
   SafeAreaView, View, Text, TextInput, TouchableOpacity, ScrollView,
   StyleSheet, Alert, Modal, Platform, KeyboardAvoidingView, Image
 } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
 import { PURPLE, LILAC, SOFT } from './src/theme/colors';
 import Header from './src/components/Header';
@@ -11,6 +10,7 @@ import ItemCard from './src/components/ItemCard';
 import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/item';
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
+import { pickItemImage } from './src/services/imagePicker';
 
 
 export default function App() {
@@ -39,12 +39,15 @@ export default function App() {
     {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>setItems(old=>old.filter(x=>x.id!==id))}
   ]);
   const pickImage = async camera => {
-    const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if(!perm.granted) return Alert.alert('Permissão necessária','Autorize o acesso nas configurações do aparelho.');
-    const result = camera
-      ? await ImagePicker.launchCameraAsync({mediaTypes:['images'],quality:0.75})
-      : await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:0.75});
-    if(!result.canceled) setDraft(d=>({...d,image:result.assets[0].uri}));
+    try {
+      const result = await pickItemImage(camera);
+      if (result.status === 'permission-denied') {
+        return Alert.alert('Permissão necessária','Autorize o acesso nas configurações do aparelho.');
+      }
+      if (result.status === 'selected') setDraft(d=>({...d,image:result.uri}));
+    } catch (error) {
+      Alert.alert('Não foi possível selecionar a imagem','Tente novamente.');
+    }
   };
 
   const Home = () => <ScrollView contentContainerStyle={s.content}>
@@ -72,7 +75,7 @@ export default function App() {
     return <ScrollView contentContainerStyle={s.content}><Header title="Calendário" sub="Datas de todas as áreas do ALL." onAdd={openNew}/>
       <View style={s.monthHead}><TouchableOpacity onPress={()=>setMonth(new Date(y,m-1,1))}><Text style={s.monthArrow}>‹</Text></TouchableOpacity><Text style={s.monthTitle}>{month.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</Text><TouchableOpacity onPress={()=>setMonth(new Date(y,m+1,1))}><Text style={s.monthArrow}>›</Text></TouchableOpacity></View>
       <View style={s.calendarGrid}>{['D','S','T','Q','Q','S','S'].map((d,i)=><Text key={i} style={s.weekDay}>{d}</Text>)}{cells.map((d,i)=><View key={i} style={s.dayCell}>{d?<View style={[s.dayBubble,dates.has(`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`)&&s.dayMarked]}><Text style={[s.dayText,dates.has(`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`)&&s.dayTextMarked]}>{d}</Text></View>:null}</View>)}</View>
-      <Text style={s.sectionTitle}>Próximas datas</Text>{upcoming.length?upcoming.map(i=><ItemCard key={i.id} item={i}/>):<Text style={s.emptyText}>As datas cadastradas nos seus itens aparecerão aqui.</Text>}
+      <Text style={s.sectionTitle}>Próximas datas</Text>{upcoming.length?upcoming.map(i=><ItemCard key={i.id} item={i} onPress={()=>openEdit(i)} onLongPress={()=>remove(i.id)}/>):<Text style={s.emptyText}>As datas cadastradas nos seus itens aparecerão aqui.</Text>}
     </ScrollView>;
   };
 
