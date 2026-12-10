@@ -5,8 +5,6 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { PURPLE, LILAC, SOFT } from './src/theme/colors';
-import Header from './src/components/Header';
-import ItemCard from './src/components/ItemCard';
 import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/item';
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
