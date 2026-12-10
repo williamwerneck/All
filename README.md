@@ -112,3 +112,17 @@ A navegação principal agora permite alternar entre as organizações disponív
 - A lista de organizações é persistida localmente em `@all/organizations/v1`, e a última seleção em `@all/active-organization/v1`; os itens continuam em `@all/items/v1`.
 
 A tela de seleção é funcional, mas o fluxo de criação/edição de organizações adicionais, convites, participantes e permissões ainda não foi ligado à interface. A separação atual é local ao aparelho; não representa ainda sincronização entre dispositivos ou compartilhamento na nuvem.
+
+### Pastas reais e datas múltiplas na interface
+
+A tela Pastas deixou de usar categorias como substitutas de pastas e agora permite:
+
+- Criar pastas e subpastas dentro da organização ativa.
+- Entrar em uma pasta e voltar ao nível anterior.
+- Associar itens existentes a uma pasta e removê-los dela.
+- Manter o mesmo item em várias pastas por referência de ID, sem duplicar o cadastro.
+- Limpar referências de pastas quando um item é excluído.
+
+O formulário de itens agora permite cadastrar várias datas no mesmo registro, selecionando o tipo Validade, Garantia, Reposição, Compromisso ou Personalizado. Datas personalizadas aceitam um rótulo próprio. A primeira data preenchida também é mantida no campo legado `date` para compatibilidade com componentes e dados anteriores; os registros completos ficam em `dates[]`.
+
+A tela de cartões apresenta a data principal e seu tipo. O calendário já marca as datas de todas as entradas do item. A configuração de horário/notificação e as regras avançadas de recorrência ainda precisam ser conectadas ao módulo de lembretes e testadas em dispositivo.
