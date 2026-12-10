@@ -10,8 +10,16 @@ export async function pickItemImage(useCamera) {
 
   const result = useCamera
     ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.75 })
-    : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.75 });
+    : await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        quality: 0.75,
+        selectionLimit: 0,
+      });
 
-  if (result.canceled || !result.assets?.[0]?.uri) return { status: 'cancelled' };
-  return { status: 'selected', uri: result.assets[0].uri };
+  if (result.canceled || !result.assets?.length) return { status: 'cancelled' };
+  return {
+    status: 'selected',
+    uris: result.assets.map(asset => asset.uri).filter(Boolean),
+  };
 }
