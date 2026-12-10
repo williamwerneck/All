@@ -261,9 +261,7 @@ export default function App() {
                   <Text style={s.reminderToggleText}>{entry.reminder?.enabled?'✓ Lembrete ativado':'＋ Ativar lembrete'}</Text>
                 </TouchableOpacity>
                 {entry.reminder?.enabled?<View style={s.reminderOptions}>
-                  <View style={s.twoCols}>
-                  <Field label="Horário do lembrete (HH:MM)" value={String(entry.reminder.time??'')} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{...item.reminder,time:v.slice(0,5)}}:item)}))} placeholder="09:00" keyboardType="numbers-and-punctuation" maxLength={5} accessibilityLabel="Horário do lembrete"/>
-                  </View>
+                  <Field label="Horário do lembrete (HH:MM)" value={String(entry.reminder.time??'')} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{...item.reminder,time:v.slice(0,5)}}:item)}))} placeholder="09:00" keyboardType="default" maxLength={5} accessibilityLabel="Horário do lembrete"/>
                   <Text style={s.reminderLabel}>Avisar com antecedência</Text>
                   <View style={s.reminderChoices}>{[{value:0,label:'No dia'},{value:1,label:'1 dia'},{value:3,label:'3 dias'},{value:7,label:'7 dias'}].map(option=><TouchableOpacity key={option.value} style={[s.reminderChoice,Number(entry.reminder.daysBefore||0)===option.value&&s.reminderChoiceActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{...item.reminder,daysBefore:option.value}}:item)}))}><Text style={[s.reminderChoiceText,Number(entry.reminder.daysBefore||0)===option.value&&s.reminderChoiceTextActive]}>{option.label}</Text></TouchableOpacity>)}</View>
                 </View>:<Text style={s.reminderHint}>Receba um aviso no horário escolhido, no dia do evento ou antes.</Text>}
