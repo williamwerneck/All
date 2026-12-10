@@ -6,6 +6,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { PURPLE, LILAC, SOFT } from './src/theme/colors';
 import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/item';
+import { createDateEntry, DATE_TYPES, DATE_TYPE_LABELS } from './src/domain/dateEntry';
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
 import { pickItemImage } from './src/services/imagePicker';
@@ -75,8 +76,10 @@ export default function App() {
   };
   const save = () => {
     if(!draft.name.trim()) return Alert.alert('Nome obrigatório','Informe o nome do item.');
-    if(draft.date && !isValidISODate(draft.date)) return Alert.alert('Data inválida','Use o formato AAAA-MM-DD.');
-    setItems(old => upsertItem(old, { ...draft, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' }));
+    const dateEntries = Array.isArray(draft.dates) ? draft.dates : [];
+    if(dateEntries.some(entry => entry.date && !isValidISODate(entry.date))) return Alert.alert('Data inválida','Confira as datas. Use o formato AAAA-MM-DD.');
+    const primaryDate = dateEntries.find(entry => entry.date)?.date || '';
+    setItems(old => upsertItem(old, { ...draft, date: primaryDate, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' }));
     setModal(false);
   };
   const remove = id => Alert.alert('Excluir item?','Esta ação não poderá ser desfeita.',[
@@ -115,7 +118,16 @@ export default function App() {
           <Field label="Categoria" value={draft.category} onChangeText={v=>setDraft(d=>({...d,category:v}))} placeholder="Ex.: Alimentos, Equipamentos"/>
           <View style={s.twoCols}><View style={{flex:1}}><Field label="Quantidade" value={draft.quantity} onChangeText={v=>setDraft(d=>({...d,quantity:v}))} placeholder="1" keyboardType="decimal-pad"/></View><View style={{flex:1}}><Field label="Unidade" value={draft.unit} onChangeText={v=>setDraft(d=>({...d,unit:v}))} placeholder="unidade"/></View></View>
           <Field label="Localização física" value={draft.location} onChangeText={v=>setDraft(d=>({...d,location:v}))} placeholder="Ex.: Armário da cozinha"/>
-          <Field label="Data (AAAA-MM-DD)" value={draft.date} onChangeText={v=>setDraft(d=>({...d,date:v}))} placeholder="2026-12-31"/>
+          <View style={s.dateSection}>
+            <View style={s.dateSectionHeader}><Text style={s.dateSectionTitle}>Datas e lembretes</Text><TouchableOpacity onPress={()=>setDraft(d=>({...d,dates:[...(d.dates||[]),createDateEntry()]}))}><Text style={s.addDate}>＋ Adicionar data</Text></TouchableOpacity></View>
+            {(draft.dates||[]).map((entry,index)=><View key={entry.id} style={s.dateEntryCard}>
+              <View style={s.dateEntryTop}><Text style={s.dateEntryNumber}>DATA {index+1}</Text><TouchableOpacity onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).filter(item=>item.id!==entry.id)}))}><Text style={s.removeDate}>Remover</Text></TouchableOpacity></View>
+              <View style={s.dateTypeWrap}>{Object.values(DATE_TYPES).map(type=><TouchableOpacity key={type} style={[s.dateTypeChip,entry.type===type&&s.dateTypeChipActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,type}:item)}))}><Text style={[s.dateTypeText,entry.type===type&&s.dateTypeTextActive]}>{DATE_TYPE_LABELS[type]}</Text></TouchableOpacity>)}</View>
+              {entry.type===DATE_TYPES.CUSTOM?<Field label="Nome da data" value={entry.label||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,label:v}:item)}))} placeholder="Ex.: Revisão anual"/>:null}
+              <Field label="Data (AAAA-MM-DD)" value={entry.date||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,date:v}:item)}))} placeholder="2026-12-31"/>
+            </View>)}
+            {(draft.dates||[]).length===0?<Text style={s.noDates}>Nenhuma data cadastrada. Adicione validade, garantia, reposição ou compromisso.</Text>:null}
+          </View>
           <Field label="Observações" value={draft.notes} onChangeText={v=>setDraft(d=>({...d,notes:v}))} placeholder="Informações adicionais..." multiline/>
           {items.some(x=>x.id===draft.id)&&<TouchableOpacity style={s.deleteBtn} onPress={()=>{setModal(false);remove(draft.id)}}><Text style={s.deleteText}>Excluir item</Text></TouchableOpacity>}
         </ScrollView>
