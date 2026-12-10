@@ -11,6 +11,23 @@ Notifications.setNotificationHandler({
 });
 
 const CHANNEL_ID = 'all-reminders';
+// Keep a safety margin below iOS' pending-notification ceiling.
+const MAX_PENDING_REMINDERS = 60;
+let reminderQueue = Promise.resolve();
+
+function enqueueReminderTask(task) {
+  const result = reminderQueue.then(task, task);
+  reminderQueue = result.catch(() => {});
+  return result;
+}
+
+function permissionIsAllowed(permission) {
+  return Boolean(
+    permission?.granted
+    || permission?.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
+    || permission?.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED
+  );
+}
 
 export async function requestReminderPermission() {
   if (Platform.OS === 'android') {
@@ -23,14 +40,10 @@ export async function requestReminderPermission() {
   }
 
   let permission = await Notifications.getPermissionsAsync();
-  const iosAllowed = permission.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
-    || permission.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED;
-  if (!permission.granted && !iosAllowed) {
+  if (!permissionIsAllowed(permission)) {
     permission = await Notifications.requestPermissionsAsync();
   }
-  return permission.granted
-    || permission.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
-    || permission.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED;
+  return permissionIsAllowed(permission);
 }
 
 function getReminderDate(entry, occurrenceDate = entry.date) {
@@ -41,7 +54,7 @@ function getReminderDate(entry, occurrenceDate = entry.date) {
   return date;
 }
 
-export async function cancelItemReminders(itemId) {
+async function cancelItemRemindersNow(itemId) {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const matching = scheduled.filter(notification =>
     notification.content?.data?.itemId === itemId
@@ -52,19 +65,28 @@ export async function cancelItemReminders(itemId) {
   return matching.length;
 }
 
-export async function syncItemReminders(item, { requestPermission = false } = {}) {
-  await cancelItemReminders(item.id);
+export function cancelItemReminders(itemId) {
+  return enqueueReminderTask(() => cancelItemRemindersNow(itemId));
+}
+
+async function syncItemRemindersNow(item, { requestPermission = false } = {}) {
+  await cancelItemRemindersNow(item.id);
   const entries = (item.dates || []).filter(entry =>
     entry.date && entry.reminder?.enabled && !entry.completed
   );
   if (!entries.length) return { status: 'no-reminders', scheduled: 0 };
 
-  const allowed = requestPermission
+  const permission = requestPermission
     ? await requestReminderPermission()
-    : (await Notifications.getPermissionsAsync()).granted;
-  if (!allowed) return { status: 'permission-denied', scheduled: 0 };
+    : await Notifications.getPermissionsAsync();
+  if (!permissionIsAllowed(permission)) return { status: 'permission-denied', scheduled: 0 };
 
+  const alreadyScheduled = await Notifications.getAllScheduledNotificationsAsync();
+  let remaining = Math.max(0, MAX_PENDING_REMINDERS - alreadyScheduled.length);
   let scheduled = 0;
+  let failed = 0;
+  let limited = false;
+
   for (const entry of entries) {
     const timeValue = String(entry.reminder?.time || '09:00');
     if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(timeValue)) continue;
@@ -73,7 +95,8 @@ export async function syncItemReminders(item, { requestPermission = false } = {}
     let occurrenceDate = entry.date;
     let guard = 0;
     while (occurrenceDate && occurrences.length < (entry.recurrence?.frequency ? 6 : 1) && guard < 5000) {
-      if (!isOccurrenceCompleted(entry, occurrenceDate)) {
+      if ((!entry.recurrence?.endDate || occurrenceDate <= entry.recurrence.endDate)
+        && !isOccurrenceCompleted(entry, occurrenceDate)) {
         const reminderDate = getReminderDate(entry, occurrenceDate);
         if (!Number.isNaN(reminderDate.getTime()) && reminderDate.getTime() > Date.now()) {
           occurrences.push({ occurrenceDate, reminderDate });
@@ -85,25 +108,45 @@ export async function syncItemReminders(item, { requestPermission = false } = {}
     }
 
     for (const occurrence of occurrences) {
+      if (remaining <= 0) {
+        limited = true;
+        break;
+      }
       const title = entry.label || item.name || 'Lembrete do ALL';
       const typeLabel = entry.type === 'validity' ? 'Validade'
         : entry.type === 'warranty' ? 'Garantia'
         : entry.type === 'replenishment' ? 'Reposição'
         : entry.type === 'appointment' ? 'Compromisso'
         : 'Lembrete';
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: typeLabel + ': ' + title,
-          body: 'Data prevista: ' + occurrence.occurrenceDate.split('-').reverse().join('/'),
-          data: { itemId: item.id, entryId: entry.id, occurrenceDate: occurrence.occurrenceDate, organizationId: item.organizationId },
-          sound: true,
-        },
-        trigger: Platform.OS === 'android'
-          ? { type: Notifications.SchedulableTriggerInputTypes.DATE, date: occurrence.reminderDate, channelId: CHANNEL_ID }
-          : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: occurrence.reminderDate },
-      });
-      scheduled += 1;
+      try {
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: typeLabel + ': ' + title,
+            body: 'Data prevista: ' + occurrence.occurrenceDate.split('-').reverse().join('/'),
+            data: { itemId: item.id, entryId: entry.id, occurrenceDate: occurrence.occurrenceDate, organizationId: item.organizationId },
+            sound: true,
+          },
+          trigger: Platform.OS === 'android'
+            ? { type: Notifications.SchedulableTriggerInputTypes.DATE, date: occurrence.reminderDate, channelId: CHANNEL_ID }
+            : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: occurrence.reminderDate },
+        });
+        scheduled += 1;
+        remaining -= 1;
+      } catch (error) {
+        failed += 1;
+      }
     }
+    if (limited) break;
   }
-  return { status: 'scheduled', scheduled };
+
+  return {
+    status: failed > 0 ? (scheduled > 0 ? 'partial' : 'error') : limited ? 'limit-reached' : 'scheduled',
+    scheduled,
+    failed,
+    limited,
+  };
+}
+
+export function syncItemReminders(item, options = {}) {
+  return enqueueReminderTask(() => syncItemRemindersNow(item, options));
 }
