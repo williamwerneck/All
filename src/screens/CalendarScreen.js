@@ -28,7 +28,9 @@ export default function CalendarScreen({ items, month, onMonthChange, onAdd, onO
     return isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
   });
   const y = month.getFullYear(), m = month.getMonth(), first = new Date(y, m, 1).getDay(), count = new Date(y, m + 1, 0).getDate();
-  const events = useMemo(() => getCalendarEvents(items), [items]);
+  const rangeStart = isoDate(y, m + 1, 1);
+  const rangeEnd = isoDate(y, m + 1, count);
+  const events = useMemo(() => getCalendarEvents(items, rangeStart, rangeEnd), [items, rangeStart, rangeEnd]);
   const eventsByDate = useMemo(() => {
     const grouped = {};
     events.forEach(event => {
@@ -62,7 +64,7 @@ export default function CalendarScreen({ items, month, onMonthChange, onAdd, onO
           <View style={[s.dayBubble, dayEvents.length > 0 && s.dayMarked, active && s.daySelected]}>
             <Text style={[s.dayText, dayEvents.length > 0 && s.dayTextMarked, active && s.dayTextSelected]}>{day}</Text>
           </View>
-          <View style={s.dots}>{dayEvents.slice(0,3).map((event,i)=><View key={event.item.id+'-'+event.entry.id+'-'+i} style={[s.dot,{backgroundColor:TYPE_COLORS[event.entry.type] || PURPLE}]}/>)}</View>
+          <View style={s.dots}>{dayEvents.slice(0,3).map((event,i)=><View key={event.item.id+'-'+event.entry.id+'-'+event.occurrenceDate+'-'+i} style={[s.dot,{backgroundColor:TYPE_COLORS[event.entry.type] || PURPLE}]}/>)}</View>
         </TouchableOpacity>;
       })}
     </View>
@@ -70,9 +72,10 @@ export default function CalendarScreen({ items, month, onMonthChange, onAdd, onO
       {Object.values(DATE_TYPES).map(type=><View key={type} style={s.legendItem}><View style={[s.legendDot,{backgroundColor:TYPE_COLORS[type]}]}/><Text style={s.legendText}>{DATE_TYPE_LABELS[type]}</Text></View>)}
     </View>
     <Text style={s.sectionTitle}>Eventos de {formatDate(selectedDate)}</Text>
-    {selectedEvents.length ? selectedEvents.map(({item,entry}) => {
-      const recurring = Boolean(entry.recurrence);
-      const completed = Boolean(entry.completed);
+    {selectedEvents.length ? selectedEvents.map((event) => {
+      const { item, entry, occurrenceDate } = event;
+      const recurring = Boolean(entry.recurrence?.frequency);
+      const completed = Boolean(event.completed);
       const muted = completed && !recurring;
       return <View key={item.id+'-'+entry.id} style={[s.eventCard, muted && s.eventCompleted]}>
         <View style={[s.eventStripe,{backgroundColor:TYPE_COLORS[entry.type] || PURPLE}]}/>
@@ -81,14 +84,14 @@ export default function CalendarScreen({ items, month, onMonthChange, onAdd, onO
           <Text style={[s.eventName,muted&&s.mutedText]}>{item.name}</Text>
           <Text style={s.eventMeta}>{item.category || 'Geral'}{recurring ? ' · Recorrente' : ''}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[s.completeButton,completed&&s.reopenButton]} onPress={()=>onToggleDate(item.id,entry.id,!completed)}>
+        <TouchableOpacity style={[s.completeButton,completed&&s.reopenButton]} onPress={()=>onToggleDate(item.id,entry.id,occurrenceDate,!completed)}>
           <Text style={[s.completeText,completed&&s.reopenText]}>{completed ? 'Reabrir' : 'Concluir'}</Text>
         </TouchableOpacity>
       </View>;
     }) : <Text style={s.emptyText}>Nenhum evento nesta data. Selecione outro dia ou adicione uma data a um item.</Text>}
     <Text style={s.sectionTitle}>Datas neste mês ({monthEvents.length})</Text>
-    {monthEvents.filter(event=>event.entry.date!==selectedDate).slice(0,8).map(({item,entry})=><TouchableOpacity key={item.id+'-'+entry.id} style={s.monthEvent} onPress={()=>setSelectedDate(entry.date)}>
-      <Text style={s.monthEventDate}>{formatDate(entry.date)}</Text>
+    {monthEvents.filter(event=>event.occurrenceDate!==selectedDate).slice(0,8).map(({item,entry,occurrenceDate})=><TouchableOpacity key={item.id+'-'+entry.id+'-'+occurrenceDate} style={s.monthEvent} onPress={()=>setSelectedDate(occurrenceDate)}>
+      <Text style={s.monthEventDate}>{formatDate(occurrenceDate)}</Text>
       <View style={[s.legendDot,{backgroundColor:TYPE_COLORS[entry.type] || PURPLE}]}/>
       <Text style={s.monthEventName}>{item.name}</Text>
     </TouchableOpacity>)}
