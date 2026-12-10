@@ -207,3 +207,8 @@ A navegação inferior agora apresenta cinco áreas: Início, Itens, Calendário
 
 A área Relatórios apresenta as seis análises aprovadas, mas os cálculos ainda não foram conectados à interface. A área Mais já dá acesso às Pastas; configurações de conta, plano, preferências e ajuda permanecem pendentes de integração. A personalização dos blocos da Home é local ao aparelho.
 
+
+
+### Galeria de fotos por item
+
+O formulário permite selecionar várias fotos da galeria em uma única operação ou acrescentar novas capturas pela câmera. As imagens são acumuladas em `images[]`; a propriedade legada `image` continua sendo mantida como capa principal para compatibilidade com cartões e telas existentes. É possível definir qualquer foto como capa e remover fotos individualmente. Itens antigos com apenas `image` são normalizados para uma galeria de uma foto ao carregar, sem perder a imagem já cadastrada. As fotos continuam armazenadas localmente conforme o URI fornecido pelo seletor do aparelho.
