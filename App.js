@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   SafeAreaView, View, Text, TextInput, TouchableOpacity, ScrollView, AppState,
   StyleSheet, Alert, Modal, Platform, KeyboardAvoidingView, Image
@@ -25,7 +26,6 @@ import { createFolder } from './src/domain/folder';
 import { addFolder, addItemToFolder, removeItemFromFolder, removeItemFromAllFolders } from './src/services/folderService';
 import { createDefaultOrganizations } from './src/domain/organization';
 import { getOrganizationItems } from './src/services/organizationService';
-import OrganizationSwitcher from './src/components/OrganizationSwitcher';
 import { syncAllItemReminders } from './src/services/reminderService';
 
 
@@ -40,6 +40,8 @@ export default function App() {
   const [draft,setDraft] = useState(createBlankItem());
   const [search,setSearch] = useState('');
   const [month,setMonth] = useState(new Date());
+  const [reminderSoundEnabled,setReminderSoundEnabled] = useState(true);
+  const [soundPreferenceLoaded,setSoundPreferenceLoaded] = useState(false);
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
@@ -57,23 +59,25 @@ export default function App() {
       setActiveOrganizationId(validSavedSelection ? savedActiveOrganizationId : (savedOrganizations[0]?.id || 'org-personal'));
     }).finally(() => setReady(true));
   },[]);
+  useEffect(() => { AsyncStorage.getItem('@all/reminder-sound-enabled').then(value => { if(value !== null) setReminderSoundEnabled(value === 'true'); }).catch(() => {}).finally(() => setSoundPreferenceLoaded(true)); },[]);
+  useEffect(() => { if(soundPreferenceLoaded) AsyncStorage.setItem('@all/reminder-sound-enabled',String(reminderSoundEnabled)).catch(() => {}); },[reminderSoundEnabled,soundPreferenceLoaded]);
   useEffect(() => { if(ready) saveItems(items).catch(() => {}); },[items,ready]);
   useEffect(() => { if(ready) saveOrganizations(organizations).catch(() => {}); },[organizations,ready]);
   useEffect(() => { if(ready) saveFolders(folders).catch(() => {}); },[folders,ready]);
   useEffect(() => { if(ready && activeOrganizationId) saveActiveOrganizationId(activeOrganizationId).catch(() => {}); },[activeOrganizationId,ready]);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !soundPreferenceLoaded) return;
     const syncAllReminders = () => {
       // Read the latest state without re-running this effect after every save.
       // Rebuild the complete schedule in date order to respect the device-wide limit.
-      syncAllItemReminders(itemsRef.current).catch(() => {});
+      syncAllItemReminders(itemsRef.current, { soundEnabled: reminderSoundEnabled }).catch(() => {});
     };
     syncAllReminders();
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') syncAllReminders();
     });
     return () => subscription.remove();
-  }, [ready]);
+  }, [ready, soundPreferenceLoaded, reminderSoundEnabled]);
 
   const activeOrganization = useMemo(
     () => organizations.find(org => org.id === activeOrganizationId) || organizations[0] || null,
@@ -124,7 +128,7 @@ export default function App() {
     const itemToSave = { ...draft, date: primaryDate, dates: dateEntries, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' };
     const nextItems = upsertItem(itemsRef.current, itemToSave);
     const shouldRequestPermission = dateEntries.some(entry => entry.reminder?.enabled);
-    const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: shouldRequestPermission }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: { [itemToSave.id]: { status: 'error', errorMessage: error?.message || String(error) } } }));
+    const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: shouldRequestPermission, soundEnabled: reminderSoundEnabled }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: { [itemToSave.id]: { status: 'error', errorMessage: error?.message || String(error) } } }));
     const reminderResult = scheduleResult.byItem?.[itemToSave.id] || { status: shouldRequestPermission ? scheduleResult.status : 'scheduled' };
     setItems(nextItems);
     setModal(false);
@@ -142,7 +146,7 @@ export default function App() {
     const updatedItem = setDateEntryOccurrenceCompleted(currentItem, entryId, occurrenceDate, completed);
     const nextItems = itemsRef.current.map(item => item.id === itemId ? updatedItem : item);
     setItems(nextItems);
-    syncAllItemReminders(nextItems).catch(() => {});
+    syncAllItemReminders(nextItems, { soundEnabled: reminderSoundEnabled }).catch(() => {});
   };
   const createCalendarReminder = async ({ title, date, type, time, reminderEnabled, notes }) => {
     if (!String(title || '').trim()) { Alert.alert('Título obrigatório', 'Informe o nome do compromisso.'); return false; }
@@ -166,7 +170,7 @@ export default function App() {
       notes: String(notes || '').trim(),
     };
     const nextItems = upsertItem(itemsRef.current, newItem);
-    const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: Boolean(reminderEnabled) }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: { [newItem.id]: { status: 'error', errorMessage: error?.message || String(error) } } }));
+    const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: Boolean(reminderEnabled), soundEnabled: reminderSoundEnabled }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: { [newItem.id]: { status: 'error', errorMessage: error?.message || String(error) } } }));
     const reminderResult = scheduleResult.byItem?.[newItem.id] || { status: reminderEnabled ? scheduleResult.status : 'scheduled' };
     setItems(nextItems);
     if (reminderResult.status === 'permission-denied') {
@@ -209,17 +213,16 @@ export default function App() {
   });
 
   const screens = {
-    'Início': () => <HomeScreen items={organizationItems} upcoming={upcoming} organizationName={activeOrganization?.name} onAdd={openNew} onOpenItem={openEdit} onNavigate={setTab} onGlobalSearch={value=>{setSearch(value);setTab('Itens');}}/>,
+    'Início': () => <HomeScreen items={organizationItems} organizations={organizations} activeOrganization={activeOrganization} onSelectOrganization={organization => { setActiveOrganizationId(organization.id); setSearch(''); }} onAdd={openNew} onOpenItem={openEdit} onNavigate={setTab} onGlobalSearch={value=>{setSearch(value);setTab('Itens');}}/>,
     'Itens': () => <ItemsScreen filteredItems={filtered} search={search} onSearchChange={setSearch} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
     'Calendário': () => <CalendarScreen items={organizationItems} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onToggleDate={toggleDateCompletion} onCreateReminder={createCalendarReminder}/>,
     'Pastas': () => <FoldersScreen folders={organizationFolders} items={organizationItems} onAddFolder={(name,parentId)=>{setFolders(old=>addFolder(old,createFolder({name,parentId,organizationId:activeOrganization?.id || 'org-personal'})));}} onToggleItem={(folderId,itemId)=>{setFolders(old=>{const folder=old.find(entry=>entry.id===folderId);return folder?.itemIds.includes(itemId)?removeItemFromFolder(old,folderId,itemId):addItemToFolder(old,folderId,itemId);});}}/>,
     'Relatórios': () => <ReportsScreen/>,
-    'Mais': () => <MoreScreen onNavigate={setTab}/>,
+    'Mais': () => <MoreScreen onNavigate={setTab} reminderSoundEnabled={reminderSoundEnabled} onReminderSoundChange={setReminderSoundEnabled}/>,
   };
   const Screen=screens[tab]||screens['Início'];
 
   return <SafeAreaView style={s.safe}><StatusBar style="dark"/>
-    {ready && activeOrganization && tab === 'Início' ? <OrganizationSwitcher organizations={organizations} activeOrganization={activeOrganization} onSelect={organization => { setActiveOrganizationId(organization.id); setSearch(""); }}/> : null}
     <View style={s.screenContainer}>
       <Screen/>
     </View>
