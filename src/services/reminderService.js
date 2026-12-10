@@ -67,7 +67,7 @@ export async function syncItemReminders(item, { requestPermission = false } = {}
   let scheduled = 0;
   for (const entry of entries) {
     const timeValue = String(entry.reminder?.time || '09:00');
-    if (!/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(timeValue)) continue;
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(timeValue)) continue;
 
     const occurrences = [];
     let occurrenceDate = entry.date;
