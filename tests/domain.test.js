@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatDateForInput, parseDateInput } from '../src/domain/dateFormat.js';
+import { normalizeItem } from '../src/domain/item.js';
 import {
   RECURRENCE_TYPES,
   getNextOccurrenceDate,
@@ -87,4 +88,20 @@ test('normaliza datas brasileiras antigas ao carregar itens', () => {
 test('mantém datas ISO já existentes durante a normalização', () => {
   const item = normalizeItemDates({ id: 'iso-1', dates: [{ id: 'd1', date: '2027-02-03' }] });
   assert.equal(item.dates[0].date, '2027-02-03');
+});
+
+
+test('normaliza e preserva várias fotos, mantendo a primeira como capa', () => {
+  const item = normalizeItem({
+    id: 'photos-1',
+    images: ['file:///foto-1.jpg', 'file:///foto-2.jpg'],
+  });
+  assert.deepEqual(item.images, ['file:///foto-1.jpg', 'file:///foto-2.jpg']);
+  assert.equal(item.image, 'file:///foto-1.jpg');
+});
+
+test('migra item antigo com uma foto para a galeria sem perder a imagem', () => {
+  const item = normalizeItem({ id: 'photo-legacy', image: 'file:///antiga.jpg' });
+  assert.deepEqual(item.images, ['file:///antiga.jpg']);
+  assert.equal(item.image, 'file:///antiga.jpg');
 });
