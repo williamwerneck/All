@@ -151,3 +151,16 @@ O formulário de cada entrada de data agora permite ativar um lembrete independe
 - Datas passadas não geram notificações retroativas.
 
 O agendamento é local ao aparelho e não utiliza servidor, push remoto ou armazenamento de fotos na nuvem. No Android, a entrega em horário exato pode depender das regras de economia de bateria e permissões especiais do sistema; o ALL não solicita permissão de alarme exato nesta etapa. O comportamento precisa ser validado em aparelhos Android e iOS antes de considerar o módulo pronto para publicação.
+
+### Recorrência de datas e histórico de ocorrências
+
+As entradas de data agora aceitam repetição diária, semanal, mensal ou anual:
+
+- A data inicial define o primeiro evento; a frequência cria as ocorrências seguintes sem duplicar itens ou entradas.
+- É possível definir uma data final opcional. Sem data final, a recorrência permanece ativa até ser desativada.
+- O calendário mensal expande as ocorrências apenas para o mês exibido, inclusive quando a série começou em um mês ou ano anterior.
+- Cada ocorrência pode ser concluída ou reaberta independentemente. O histórico fica em `completedDates[]`; a conclusão de uma ocorrência não conclui as demais.
+- Repetições mensais e anuais preservam o dia original quando possível e usam o último dia válido do mês/ano quando necessário (por exemplo, datas no dia 31 ou 29 de fevereiro).
+- Ao voltar ao primeiro plano, o aplicativo atualiza os agendamentos locais. Para cada entrada recorrente com lembrete, o serviço agenda até seis próximas ocorrências futuras; ao concluir uma ocorrência, ela é ignorada e as próximas são recalculadas.
+
+A recorrência não cria novos itens nem cópias de entradas. A série permanece ligada à entrada original e suas ocorrências são calculadas pelo calendário. O agendamento de notificações continua sujeito às permissões e limites do sistema operacional e precisa de validação em aparelhos reais.
