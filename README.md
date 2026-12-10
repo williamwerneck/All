@@ -109,6 +109,6 @@ A navegação principal agora permite alternar entre as organizações disponív
 - A Home, a busca/listagem, as pastas por categoria e o calendário recebem somente itens da organização ativa.
 - Novos itens recebem automaticamente o ID da organização selecionada.
 - Itens antigos, sem `organizationId`, permanecem associados à organização Pessoal/Familiar por compatibilidade.
-- A seleção e as organizações são persistidas localmente em `@all/organizations/v1`; os itens continuam em `@all/items/v1`.
+- A lista de organizações é persistida localmente em `@all/organizations/v1`, e a última seleção em `@all/active-organization/v1`; os itens continuam em `@all/items/v1`.
 
 A tela de seleção é funcional, mas o fluxo de criação/edição de organizações adicionais, convites, participantes e permissões ainda não foi ligado à interface. A separação atual é local ao aparelho; não representa ainda sincronização entre dispositivos ou compartilhamento na nuvem.
