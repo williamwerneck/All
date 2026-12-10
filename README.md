@@ -64,3 +64,14 @@ O EAS solicitará a configuração inicial e das credenciais Android. Não compa
 
 ## Observação
 A configuração `com.werneck.all` foi definida conforme o identificador informado pelo proprietário do app na Google Play Console. A geração do AAB ainda não foi executada nem verificada.
+
+### Telas principais
+
+As quatro telas principais foram extraídas de `App.js` para componentes independentes em `src/screens/`:
+
+- `HomeScreen.js`: resumo inicial, próximos compromissos e atalhos.
+- `ItemsScreen.js`: busca e listagem de itens.
+- `FoldersScreen.js`: agrupamento visual por categoria e acesso à listagem filtrada.
+- `CalendarScreen.js`: navegação mensal e datas cadastradas.
+
+O componente raiz mantém o estado, persistência, navegação inferior e modal de cadastro/edição; as telas recebem dados e ações por props. Essa separação é estrutural e preserva a interface atual, sem antecipar módulos ainda não implementados.
