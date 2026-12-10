@@ -6,7 +6,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { PURPLE, LILAC, SOFT } from './src/theme/colors';
 import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/item';
-import { createDateEntry, DATE_TYPES, DATE_TYPE_LABELS, RECURRENCE_TYPES, RECURRENCE_LABELS, setDateEntryOccurrenceCompleted } from './src/domain/dateEntry';
+import { createDateEntry, getItemDateEntries, DATE_TYPES, DATE_TYPE_LABELS, RECURRENCE_TYPES, RECURRENCE_LABELS, setDateEntryOccurrenceCompleted } from './src/domain/dateEntry';
 import { formatDateForInput, parseDateInput } from './src/domain/dateFormat';
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
@@ -85,7 +85,7 @@ export default function App() {
     setModal(true);
   };
   const openEdit = item => {
-    const dates = (Array.isArray(item.dates) ? item.dates : []).map(entry => ({
+    const dates = getItemDateEntries(item).map(entry => ({
       ...entry,
       date: formatDateForInput(entry.date),
       recurrence: entry.recurrence ? { ...entry.recurrence, endDate: formatDateForInput(entry.recurrence.endDate) } : null,
