@@ -15,6 +15,9 @@ import FoldersScreen from './src/screens/FoldersScreen';
 import CalendarScreen from './src/screens/CalendarScreen';
 import { filterItems, removeItemById, upsertItem } from './src/services/itemService';
 import { loadOrganizations, saveOrganizations, loadActiveOrganizationId, saveActiveOrganizationId } from './src/storage/organizationStorage';
+import { loadFolders, saveFolders } from './src/storage/folderStorage';
+import { createFolder } from './src/domain/folder';
+import { addFolder, addItemToFolder, removeItemFromFolder } from './src/services/folderService';
 import { createDefaultOrganizations } from './src/domain/organization';
 import { getOrganizationItems } from './src/services/organizationService';
 import OrganizationSwitcher from './src/components/OrganizationSwitcher';
@@ -23,6 +26,7 @@ import OrganizationSwitcher from './src/components/OrganizationSwitcher';
 export default function App() {
   const [items,setItems] = useState([]);
   const [organizations,setOrganizations] = useState([]);
+  const [folders,setFolders] = useState([]);
   const [activeOrganizationId,setActiveOrganizationId] = useState('org-personal');
   const [ready,setReady] = useState(false);
   const [tab,setTab] = useState('Início');
@@ -36,15 +40,18 @@ export default function App() {
       loadItems().catch(() => []),
       loadOrganizations().catch(() => createDefaultOrganizations()),
       loadActiveOrganizationId().catch(() => null),
-    ]).then(([savedItems, savedOrganizations, savedActiveOrganizationId]) => {
+      loadFolders().catch(() => []),
+    ]).then(([savedItems, savedOrganizations, savedActiveOrganizationId, savedFolders]) => {
       setItems(savedItems);
       setOrganizations(savedOrganizations);
+      setFolders(savedFolders);
       const validSavedSelection = savedOrganizations.some(org => org.id === savedActiveOrganizationId);
       setActiveOrganizationId(validSavedSelection ? savedActiveOrganizationId : (savedOrganizations[0]?.id || 'org-personal'));
     }).finally(() => setReady(true));
   },[]);
   useEffect(() => { if(ready) saveItems(items).catch(() => {}); },[items,ready]);
   useEffect(() => { if(ready) saveOrganizations(organizations).catch(() => {}); },[organizations,ready]);
+  useEffect(() => { if(ready) saveFolders(folders).catch(() => {}); },[folders,ready]);
   useEffect(() => { if(ready && activeOrganizationId) saveActiveOrganizationId(activeOrganizationId).catch(() => {}); },[activeOrganizationId,ready]);
 
   const activeOrganization = useMemo(
@@ -55,6 +62,7 @@ export default function App() {
     () => getOrganizationItems(items, activeOrganization?.id || 'org-personal'),
     [items, activeOrganization]
   );
+  const organizationFolders = useMemo(() => folders.filter(folder => folder.organizationId === (activeOrganization?.id || 'org-personal')),[folders,activeOrganization]);
   const upcoming = useMemo(() => getUpcomingItems(organizationItems),[organizationItems]);
   const filtered = useMemo(() => filterItems(organizationItems, search),[organizationItems,search]);
   const openNew = () => {
@@ -90,7 +98,7 @@ export default function App() {
     'Início': () => <HomeScreen items={organizationItems} upcoming={upcoming} onAdd={openNew} onOpenItem={openEdit} onRemove={remove} onNavigate={setTab}/>,
     'Itens': () => <ItemsScreen filteredItems={filtered} search={search} onSearchChange={setSearch} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
     'Calendário': () => <CalendarScreen items={organizationItems} upcoming={upcoming} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
-    'Pastas': () => <FoldersScreen items={organizationItems} onAdd={openNew} onSelectCategory={category=>{setSearch(category);setTab('Itens')}}/>
+    'Pastas': () => <FoldersScreen folders={organizationFolders} items={organizationItems} onAddFolder={(name,parentId)=>{setFolders(old=>addFolder(old,createFolder({name,parentId,organizationId:activeOrganization?.id || 'org-personal'})));}} onToggleItem={(folderId,itemId)=>{setFolders(old=>{const folder=old.find(entry=>entry.id===folderId);return folder?.itemIds.includes(itemId)?removeItemFromFolder(old,folderId,itemId):addItemToFolder(old,folderId,itemId);});}}/>
   };
   const Screen=screens[tab]||screens['Início'];
 
