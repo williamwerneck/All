@@ -14,6 +14,7 @@ const CHANNEL_ID = 'all-reminders';
 // Keep a safety margin below iOS' pending-notification ceiling.
 const MAX_PENDING_REMINDERS = 60;
 let reminderQueue = Promise.resolve();
+let androidChannelReady = false;
 
 function enqueueReminderTask(task) {
   const result = reminderQueue.then(task, task);
@@ -31,12 +32,19 @@ function permissionIsAllowed(permission) {
 
 export async function requestReminderPermission() {
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: 'Lembretes do ALL',
-      importance: Notifications.AndroidImportance.DEFAULT,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#7650A8',
-    });
+    try {
+      await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+        name: 'Lembretes do ALL',
+        importance: Notifications.AndroidImportance.DEFAULT,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#7650A8',
+      });
+      androidChannelReady = true;
+    } catch (error) {
+      // Expo Go / native runtime incompatibilities must not block item saves.
+      androidChannelReady = false;
+      console.warn('[ALL] Falha ao criar canal personalizado; usando canal padrão:', error?.message || String(error));
+    }
   }
 
   let permission = await Notifications.getPermissionsAsync();
@@ -128,7 +136,11 @@ async function syncItemRemindersNow(item, { requestPermission = false } = {}) {
             sound: true,
           },
           trigger: Platform.OS === 'android'
-            ? { type: Notifications.SchedulableTriggerInputTypes.DATE, date: occurrence.reminderDate, channelId: CHANNEL_ID }
+            ? {
+                type: Notifications.SchedulableTriggerInputTypes.DATE,
+                date: occurrence.reminderDate,
+                ...(androidChannelReady ? { channelId: CHANNEL_ID } : {}),
+              }
             : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: occurrence.reminderDate },
         });
         scheduled += 1;
