@@ -54,12 +54,15 @@ export default function HomeScreen({ items, organizations, activeOrganization, o
 
   return <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
     <View style={s.hero}>
-      <View style={s.heroTop}><View style={s.brandBlock}><Text style={s.brand}>ALL</Text><Text style={s.brandSlogan}>Organize sua vida</Text><Text style={s.greeting}>{greeting}</Text></View>
-        <TouchableOpacity style={s.settings} onPress={()=>onNavigate('Mais')} accessibilityRole="button" accessibilityLabel="Configurações"><Text style={s.settingsGlyph}>⚙</Text></TouchableOpacity>
+      <View style={s.heroTop}>
+        <View style={s.brandBlock}><Text style={s.brand}>ALL</Text><Text style={s.brandSlogan}>Organize sua vida</Text></View>
+        <View style={s.heroActions}>
+          <OrganizationSwitcher compact organizations={organizations || []} activeOrganization={activeOrganization} onSelect={onSelectOrganization}/>
+          <TouchableOpacity style={s.settings} onPress={()=>onNavigate('Mais')} accessibilityRole="button" accessibilityLabel="Configurações"><Text style={s.settingsGlyph}>⚙</Text></TouchableOpacity>
+        </View>
       </View>
-      <OrganizationSwitcher compact organizations={organizations || []} activeOrganization={activeOrganization} onSelect={onSelectOrganization}/>
       <View style={s.searchBox}><Text style={s.searchIcon}>⌕</Text><TextInput value={query} onChangeText={setQuery} onSubmitEditing={submitSearch} returnKeyType="search" placeholder="Buscar em todos os campos dos itens" placeholderTextColor="#A99BB5" style={s.searchInput}/><TouchableOpacity onPress={submitSearch}><Text style={s.searchAction}>Buscar</Text></TouchableOpacity></View>
-      <View style={s.heroBottom}><View><Text style={s.heroEyebrow}>SEU ESPAÇO, EM ORDEM</Text><Text style={s.heroCount}>{items.length}</Text><Text style={s.heroCountLabel}>{items.length===1?'item organizado':'itens organizados'}</Text></View>
+      <View style={s.heroBottom}><View><Text style={s.heroCount}>{items.length}</Text><Text style={s.heroCountLabel}>{items.length===1?'item organizado':'itens organizados'}</Text></View>
         <TouchableOpacity style={s.addButton} onPress={onAdd} activeOpacity={0.82}><Text style={s.addPlus}>＋</Text><Text style={s.addLabel}>Novo item</Text></TouchableOpacity>
       </View>
     </View>
@@ -88,18 +91,15 @@ const s=StyleSheet.create({
  content:{paddingBottom:30},
  hero:{backgroundColor:DEEP,paddingHorizontal:20,paddingTop:22,paddingBottom:24,borderBottomLeftRadius:28,borderBottomRightRadius:28},
  heroTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20},
-  heroActions:{alignItems:'flex-end',gap:8},
+ heroActions:{alignItems:'flex-end',gap:8},
  brandBlock:{flex:1},
  brand:{fontSize:42,fontWeight:'900',letterSpacing:7,color:'#FFFFFF'},
  brandSlogan:{fontSize:15,fontWeight:'700',letterSpacing:0.6,color:'#F0DDFB',marginTop:2},
- greeting:{fontSize:12,fontWeight:'700',color:'#E9D8F7',marginTop:10},
- 
  settings:{width:42,height:42,borderRadius:21,backgroundColor:'rgba(255,255,255,0.16)',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.24)'},
  settingsGlyph:{fontSize:20,color:'#FFFFFF'},
  searchBox:{height:48,backgroundColor:'#FFFFFF',borderRadius:15,flexDirection:'row',alignItems:'center',paddingHorizontal:13,marginBottom:21},
  searchIcon:{fontSize:23,color:LILAC,marginRight:8},searchInput:{flex:1,fontSize:12,color:'#251B2D',paddingVertical:0},searchAction:{fontSize:11,color:PURPLE,fontWeight:'900',paddingLeft:8},
  heroBottom:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
- heroEyebrow:{fontSize:9,letterSpacing:1.5,fontWeight:'900',color:'#DCC2F1'},
  heroCount:{fontSize:34,fontWeight:'900',color:'#FFFFFF',marginTop:2},heroCountLabel:{fontSize:12,color:'#F2E8FA'},
  addButton:{backgroundColor:'#DCC0F2',borderRadius:14,minWidth:120,minHeight:44,paddingHorizontal:13,paddingVertical:9,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:5,borderWidth:1,borderColor:'#EAD8F8',shadowColor:'#2D064A',shadowOpacity:0.16,shadowRadius:6,shadowOffset:{width:0,height:3},elevation:3},
  addPlus:{fontSize:20,color:DEEP,fontWeight:'800'},addLabel:{fontSize:11,color:DEEP,fontWeight:'900'},
