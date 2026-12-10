@@ -15,3 +15,14 @@ export async function saveOrganizations(organizations) {
   const normalized = organizations.map(normalizeOrganization);
   return AsyncStorage.setItem(ORGANIZATIONS_STORAGE_KEY, JSON.stringify(normalized));
 }
+
+const ACTIVE_ORGANIZATION_KEY = '@all/active-organization/v1';
+
+export async function loadActiveOrganizationId() {
+  return AsyncStorage.getItem(ACTIVE_ORGANIZATION_KEY);
+}
+
+export async function saveActiveOrganizationId(organizationId) {
+  if (!organizationId) return AsyncStorage.removeItem(ACTIVE_ORGANIZATION_KEY);
+  return AsyncStorage.setItem(ACTIVE_ORGANIZATION_KEY, organizationId);
+}
