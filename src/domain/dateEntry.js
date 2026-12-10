@@ -1,4 +1,4 @@
-import { parseDateInput } from './dateFormat';
+import { parseDateInput } from './dateFormat.js';
 
 // Date-entry rules shared by item forms, calendar and reminders.
 export const DATE_TYPES = Object.freeze({
