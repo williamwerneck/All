@@ -23,8 +23,15 @@ function enqueueReminderTask(task) {
 }
 
 function permissionIsAllowed(permission) {
+  const androidImportance = Number(permission?.android?.importance);
+  const androidNotificationsEnabled = Platform.OS === 'android'
+    && Number.isFinite(androidImportance)
+    && androidImportance > Notifications.AndroidImportance.NONE;
+
   return Boolean(
     permission?.granted
+    || permission?.status === 'granted'
+    || androidNotificationsEnabled
     || permission?.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
     || permission?.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED
   );
