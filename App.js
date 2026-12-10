@@ -15,6 +15,8 @@ import HomeScreen from './src/screens/HomeScreen';
 import ItemsScreen from './src/screens/ItemsScreen';
 import FoldersScreen from './src/screens/FoldersScreen';
 import CalendarScreen from './src/screens/CalendarScreen';
+import ReportsScreen from './src/screens/ReportsScreen';
+import MoreScreen from './src/screens/MoreScreen';
 import { filterItems, removeItemById, upsertItem } from './src/services/itemService';
 import { loadOrganizations, saveOrganizations, loadActiveOrganizationId, saveActiveOrganizationId } from './src/storage/organizationStorage';
 import { loadFolders, saveFolders } from './src/storage/folderStorage';
@@ -171,17 +173,19 @@ export default function App() {
   };
 
   const screens = {
-    'Início': () => <HomeScreen items={organizationItems} upcoming={upcoming} onAdd={openNew} onOpenItem={openEdit} onRemove={remove} onNavigate={setTab}/>,
+    'Início': () => <HomeScreen items={organizationItems} upcoming={upcoming} organizationName={activeOrganization?.name} onAdd={openNew} onOpenItem={openEdit} onNavigate={setTab} onGlobalSearch={value=>{setSearch(value);setTab('Itens');}}/>,
     'Itens': () => <ItemsScreen filteredItems={filtered} search={search} onSearchChange={setSearch} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
     'Calendário': () => <CalendarScreen items={organizationItems} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onToggleDate={toggleDateCompletion} onCreateReminder={createCalendarReminder}/>,
     'Pastas': () => <FoldersScreen folders={organizationFolders} items={organizationItems} onAddFolder={(name,parentId)=>{setFolders(old=>addFolder(old,createFolder({name,parentId,organizationId:activeOrganization?.id || 'org-personal'})));}} onToggleItem={(folderId,itemId)=>{setFolders(old=>{const folder=old.find(entry=>entry.id===folderId);return folder?.itemIds.includes(itemId)?removeItemFromFolder(old,folderId,itemId):addItemToFolder(old,folderId,itemId);});}}/>
+    'Relatórios': () => <ReportsScreen/>,
+    'Mais': () => <MoreScreen onNavigate={setTab}/>,
   };
   const Screen=screens[tab]||screens['Início'];
 
   return <SafeAreaView style={s.safe}><StatusBar style="dark"/>
-    {ready && activeOrganization ? <OrganizationSwitcher organizations={organizations} activeOrganization={activeOrganization} onSelect={organization => { setActiveOrganizationId(organization.id); setSearch(""); }}/> : null}
+    {ready && activeOrganization && tab === 'Início' ? <OrganizationSwitcher organizations={organizations} activeOrganization={activeOrganization} onSelect={organization => { setActiveOrganizationId(organization.id); setSearch(""); }}/> : null}
     <Screen/>
-    <View style={s.nav}>{[['Início','⌂'],['Itens','▤'],['Calendário','▦'],['Pastas','▰']].map(([t,ic])=><TouchableOpacity key={t} style={s.navBtn} onPress={()=>{setTab(t);setSearch('')}}><Text style={[s.navIcon,tab===t&&s.navActive]}>{ic}</Text><Text style={[s.navLabel,tab===t&&s.navActive]}>{t}</Text></TouchableOpacity>)}</View>
+    <View style={s.nav}>{[['Início','⌂'],['Itens','▤'],['Calendário','▦'],['Relatórios','▥'],['Mais','•••']].map(([t,ic])=><TouchableOpacity key={t} style={s.navBtn} onPress={()=>{setTab(t);if(t!=='Itens')setSearch('')}}><Text style={[s.navIcon,tab===t&&s.navActive]}>{ic}</Text><Text style={[s.navLabel,tab===t&&s.navActive]}>{t}</Text></TouchableOpacity>)}</View>
     <Modal visible={modal} animationType="slide" onRequestClose={()=>setModal(false)}>
       <SafeAreaView style={s.modalSafe}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1}}>
         <ScrollView contentContainerStyle={s.formContent}><View style={s.formHeader}><TouchableOpacity onPress={()=>setModal(false)}><Text style={s.cancel}>Cancelar</Text></TouchableOpacity><Text style={s.formTitle}>{items.some(x=>x.id===draft.id)?'Editar item':'Novo item'}</Text><TouchableOpacity onPress={save}><Text style={s.save}>Salvar</Text></TouchableOpacity></View>
