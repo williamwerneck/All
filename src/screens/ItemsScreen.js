@@ -4,7 +4,7 @@ import Header from '../components/Header';
 import ItemCard from '../components/ItemCard';
 
 export default function ItemsScreen({ filteredItems, search, onSearchChange, onAdd, onOpenItem, onRemove }) {
-  return <ScrollView contentContainerStyle={s.content}><Header title="Meus itens" sub="Tudo o que você precisa acompanhar." onAdd={onAdd}/><TextInput style={s.search} placeholder="Buscar itens..." value={search} onChangeText={onSearchChange}/>{filteredItems.length?filteredItems.map(i=><ItemCard key={i.id} item={i} onPress={()=>onOpenItem(i)} onLongPress={()=>onRemove(i.id)}/>):<View style={s.empty}><Text style={s.emptyTitle}>Nenhum item encontrado</Text><Text style={s.emptyText}>Adicione seu primeiro registro ao ALL.</Text></View>}</ScrollView>;
+  return <ScrollView contentContainerStyle={s.content}><Header title="Meus itens" sub="Tudo o que você precisa acompanhar." onAdd={onAdd}/><TextInput style={s.search} placeholder="Buscar itens..." value={search} onChangeText={onSearchChange} autoFocus={Boolean(search)}/>{filteredItems.length?filteredItems.map(i=><ItemCard key={i.id} item={i} onPress={()=>onOpenItem(i)} onLongPress={()=>onRemove(i.id)}/>):<View style={s.empty}><Text style={s.emptyTitle}>Nenhum item encontrado</Text><Text style={s.emptyText}>Adicione seu primeiro registro ao ALL.</Text></View>}</ScrollView>;
 }
 
 const s=StyleSheet.create({
