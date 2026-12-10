@@ -13,6 +13,7 @@ import HomeScreen from './src/screens/HomeScreen';
 import ItemsScreen from './src/screens/ItemsScreen';
 import FoldersScreen from './src/screens/FoldersScreen';
 import CalendarScreen from './src/screens/CalendarScreen';
+import { filterItems, removeItemById, upsertItem } from './src/services/itemService';
 
 
 export default function App() {
@@ -28,17 +29,17 @@ export default function App() {
   useEffect(() => { if(ready) saveItems(items).catch(() => {}); },[items,ready]);
 
   const upcoming = useMemo(() => getUpcomingItems(items),[items]);
-  const filtered = useMemo(() => items.filter(x=>(x.name+' '+x.category+' '+x.location).toLowerCase().includes(search.toLowerCase())),[items,search]);
+  const filtered = useMemo(() => filterItems(items, search),[items,search]);
   const openNew = () => { setDraft(createBlankItem()); setModal(true); };
   const openEdit = item => { setDraft({...item}); setModal(true); };
   const save = () => {
     if(!draft.name.trim()) return Alert.alert('Nome obrigatório','Informe o nome do item.');
     if(draft.date && !isValidISODate(draft.date)) return Alert.alert('Data inválida','Use o formato AAAA-MM-DD.');
-    setItems(old => old.some(x=>x.id===draft.id) ? old.map(x=>x.id===draft.id?draft:x) : [draft,...old]);
+    setItems(old => upsertItem(old, draft));
     setModal(false);
   };
   const remove = id => Alert.alert('Excluir item?','Esta ação não poderá ser desfeita.',[
-    {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>setItems(old=>old.filter(x=>x.id!==id))}
+    {text:'Cancelar',style:'cancel'},{text:'Excluir',style:'destructive',onPress:()=>setItems(old=>removeItemById(old,id))}
   ]);
   const pickImage = async camera => {
     try {
