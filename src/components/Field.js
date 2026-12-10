@@ -1,13 +1,31 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { COLORS } from '../theme/colors';
 
-export default function Field({ label, ...props }) {
+export default function Field({ label, clearDefaultOnFocus = false, fallbackValue = '', ...props }) {
+  const clearedSuggestedValue = useRef(false);
+  const originalOnFocus = props.onFocus;
+  const originalOnBlur = props.onBlur;
+
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         {...props}
+        onFocus={event => {
+          if (clearDefaultOnFocus && String(props.value ?? '') === String(fallbackValue)) {
+            clearedSuggestedValue.current = true;
+            props.onChangeText?.('');
+          }
+          originalOnFocus?.(event);
+        }}
+        onBlur={event => {
+          if (clearedSuggestedValue.current && !String(props.value ?? '').trim()) {
+            props.onChangeText?.(fallbackValue);
+          }
+          clearedSuggestedValue.current = false;
+          originalOnBlur?.(event);
+        }}
         style={[styles.input, props.multiline && styles.multiline]}
       />
     </View>
