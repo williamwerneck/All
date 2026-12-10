@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { formatDateForInput, parseDateInput } from '../src/domain/dateFormat.js';
+import {
+  RECURRENCE_TYPES,
+  getNextOccurrenceDate,
+  isOccurrenceCompleted,
+  setDateEntryOccurrenceCompleted,
+} from '../src/domain/dateEntry.js';
+
+test('formata ISO como DD/MM/AAAA', () => {
+  assert.equal(formatDateForInput('2026-12-31'), '31/12/2026');
+});
+
+test('converte data brasileira para ISO e mantém ISO legado', () => {
+  assert.equal(parseDateInput('31/12/2026'), '2026-12-31');
+  assert.equal(parseDateInput('2026-12-31'), '2026-12-31');
+});
+
+test('aceita vazio e rejeita datas impossíveis ou formatos incompletos', () => {
+  assert.equal(parseDateInput(''), '');
+  assert.equal(parseDateInput('31/02/2026'), null);
+  assert.equal(parseDateInput('2026-02-31'), null);
+  assert.equal(parseDateInput('1/2/2026'), null);
+});
+
+test('calcula a próxima ocorrência semanal', () => {
+  const entry = { date: '2026-12-01', recurrence: { frequency: RECURRENCE_TYPES.WEEKLY } };
+  assert.equal(getNextOccurrenceDate(entry, new Date(2026, 11, 1)), '2026-12-08');
+});
+
+test('recorrência mensal preserva o último dia válido do mês', () => {
+  const entry = { date: '2026-01-31', recurrence: { frequency: RECURRENCE_TYPES.MONTHLY } };
+  assert.equal(getNextOccurrenceDate(entry, new Date(2026, 0, 31)), '2026-02-28');
+});
+
+test('recorrência anual trata 29 de fevereiro em ano comum', () => {
+  const entry = { date: '2024-02-29', recurrence: { frequency: RECURRENCE_TYPES.YEARLY } };
+  assert.equal(getNextOccurrenceDate(entry, new Date(2024, 1, 29)), '2025-02-28');
+});
+
+test('não calcula ocorrência posterior à data final', () => {
+  const entry = {
+    date: '2026-12-01',
+    recurrence: { frequency: RECURRENCE_TYPES.WEEKLY, endDate: '2026-12-08' },
+  };
+  assert.equal(getNextOccurrenceDate(entry, new Date(2026, 11, 8)), null);
+});
+
+test('conclusão de recorrência é independente por ocorrência', () => {
+  const item = {
+    id: 'item-1',
+    dates: [{
+      id: 'date-1',
+      date: '2026-12-01',
+      recurrence: { frequency: RECURRENCE_TYPES.WEEKLY },
+      completedDates: [],
+    }],
+  };
+  const completed = setDateEntryOccurrenceCompleted(item, 'date-1', '2026-12-08', true);
+  const entry = completed.dates[0];
+  assert.equal(isOccurrenceCompleted(entry, '2026-12-08'), true);
+  assert.equal(isOccurrenceCompleted(entry, '2026-12-15'), false);
+  const reopened = setDateEntryOccurrenceCompleted(completed, 'date-1', '2026-12-08', false);
+  assert.deepEqual(reopened.dates[0].completedDates, []);
+});
