@@ -176,3 +176,7 @@ Os filtros combinam tipo de data (validade, garantia, reposição, compromisso o
 Na agenda, tocar em um evento abre uma ficha de detalhes com tipo, data da ocorrência, categoria, recorrência, estado da notificação e observações. A partir dela, é possível abrir o item completo para edição ou concluir/reabrir somente aquela ocorrência.
 
 A ação **Criar lembrete** permite cadastrar um compromisso diretamente no calendário, sem passar pelo formulário completo de item. O fluxo solicita título, data, tipo, observações opcionais e, se desejado, horário de notificação local. O lembrete é associado à organização atualmente selecionada e usa o mesmo serviço local de notificações do cadastro de itens. A validação de data e horário ocorre antes de salvar.
+
+## Formato brasileiro de datas
+
+As datas exibidas nos formulários de itens e na criação rápida de lembretes usam o padrão brasileiro **DD/MM/AAAA**. Na gravação, os valores são convertidos e persistidos no formato ISO **AAAA-MM-DD**, preservando a ordenação cronológica, as regras de recorrência e a compatibilidade com os dados já existentes. A edição converte novamente os valores ISO para apresentação brasileira. Datas inválidas são rejeitadas antes de salvar; datas legadas em ISO continuam sendo aceitas pelo conversor.
