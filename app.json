@@ -9,7 +9,11 @@
     "android": {
       "package": "com.werneck.all",
       "versionCode": 1,
-      "permissions": ["CAMERA", "READ_MEDIA_IMAGES", "POST_NOTIFICATIONS"]
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "POST_NOTIFICATIONS"
+      ]
     },
     "ios": {
       "bundleIdentifier": "com.werneck.all",
@@ -22,7 +26,8 @@
           "photosPermission": "O ALL precisa acessar suas fotos para adicionar imagens aos seus itens.",
           "cameraPermission": "O ALL precisa usar a câmera para fotografar seus itens."
         }
-      ]
+      ],
+      "expo-notifications"
     ]
   }
 }
