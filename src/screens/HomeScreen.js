@@ -43,7 +43,7 @@ export default function HomeScreen({ items, organizations, activeOrganization, o
   const upcomingItems=useMemo(()=>items.filter(item=>getItemDateEntries(item).some(entry=>{const date=parseDateInput(entry.date);return date&&date>=today;})).sort((a,b)=>{const next=item=>getItemDateEntries(item).map(entry=>parseDateInput(entry.date)).filter(date=>date&&date>=today).sort()[0]||'9999-99-99';return next(a).localeCompare(next(b));}),[items,today]);
   const lowStock=items.filter(item=>item.minimumQuantity!==undefined && Number(item.quantity||0)<=Number(item.minimumQuantity));
   const priority=[...overdue,...dueSoon].slice(0,4);
-  const greeting=(()=>{const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';})();
+
   const toggleSection=id=>setVisible(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
   const submitSearch=()=>{onGlobalSearch(query.trim());};
   const section=id=>visible.includes(id);
@@ -88,6 +88,7 @@ const s=StyleSheet.create({
  content:{paddingBottom:30},
  hero:{backgroundColor:DEEP,paddingHorizontal:20,paddingTop:22,paddingBottom:24,borderBottomLeftRadius:28,borderBottomRightRadius:28},
  heroTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20},
+  heroActions:{alignItems:'flex-end',gap:8},
  brandBlock:{flex:1},
  brand:{fontSize:42,fontWeight:'900',letterSpacing:7,color:'#FFFFFF'},
  brandSlogan:{fontSize:15,fontWeight:'700',letterSpacing:0.6,color:'#F0DDFB',marginTop:2},
