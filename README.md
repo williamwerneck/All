@@ -170,3 +170,9 @@ A recorrência não cria novos itens nem cópias de entradas. A série permanece
 O calendário oferece quatro formas de consulta: visão mensal, agenda diária, agenda semanal e lista de próximos compromissos (janela de 90 dias). A navegação diária e semanal mantém a data selecionada e atualiza o mês de referência quando necessário. A visão semanal permite selecionar cada dia diretamente.
 
 Os filtros combinam tipo de data (validade, garantia, reposição, compromisso ou personalizado) e situação (todos, pendentes ou concluídos). A conclusão continua vinculada à ocorrência individual, inclusive em datas recorrentes. Eventos únicos concluídos permanecem visualmente atenuados; ocorrências recorrentes preservam a cor do tipo de data. Os eventos abrem o item relacionado para edição.
+
+## Detalhes do evento e criação rápida de lembretes
+
+Na agenda, tocar em um evento abre uma ficha de detalhes com tipo, data da ocorrência, categoria, recorrência, estado da notificação e observações. A partir dela, é possível abrir o item completo para edição ou concluir/reabrir somente aquela ocorrência.
+
+A ação **Criar lembrete** permite cadastrar um compromisso diretamente no calendário, sem passar pelo formulário completo de item. O fluxo solicita título, data, tipo, observações opcionais e, se desejado, horário de notificação local. O lembrete é associado à organização atualmente selecionada e usa o mesmo serviço local de notificações do cadastro de itens. A validação de data e horário ocorre antes de salvar.
