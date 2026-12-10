@@ -125,7 +125,7 @@ A tela Pastas deixou de usar categorias como substitutas de pastas e agora permi
 
 O formulário de itens agora permite cadastrar várias datas no mesmo registro, selecionando o tipo Validade, Garantia, Reposição, Compromisso ou Personalizado. Datas personalizadas aceitam um rótulo próprio. A primeira data preenchida também é mantida no campo legado `date` para compatibilidade com componentes e dados anteriores; os registros completos ficam em `dates[]`.
 
-A tela de cartões apresenta a data principal e seu tipo. O calendário já marca as datas de todas as entradas do item. A configuração de horário/notificação e as regras avançadas de recorrência ainda precisam ser conectadas ao módulo de lembretes e testadas em dispositivo.
+A tela de cartões apresenta a data principal e seu tipo. O calendário considera todas as entradas de data, incluindo ocorrências recorrentes. Os lembretes locais e a recorrência foram conectados em etapas posteriores e ainda precisam de validação em dispositivos.
 
 O calendário foi evoluído para trabalhar com eventos individuais de cada entrada em `dates[]`:
 
