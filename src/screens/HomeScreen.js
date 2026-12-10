@@ -3,9 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ScrollView, View, Text, TouchableOpacity, TextInput, StyleSheet, Image, Modal, Switch } from 'react-native';
 import { PURPLE, LILAC, SOFT } from '../theme/colors';
 import { getItemDateEntries, DATE_TYPE_LABELS } from '../domain/dateEntry';
+import { formatDateForInput } from '../domain/dateFormat';
 
 const isoToday = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
-const dateLabel = value => { if(!value)return ''; const [y,m,d]=value.split('-'); return d+'/'+m+'/'+y; };
+const dateLabel = value => formatDateForInput(value);
 const HOME_LAYOUT_KEY='@all/home-layout/v1';
 const DEFAULT_SECTIONS=['summary','upcoming','recent','alerts','shortcuts','stock'];
 const SECTIONS = [
