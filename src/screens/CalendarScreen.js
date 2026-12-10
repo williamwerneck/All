@@ -40,14 +40,18 @@ export default function CalendarScreen({ items, month, onMonthChange, onAdd, onO
   const cells = [...Array(first).fill(null), ...Array(count).fill(0).map((_, i) => i + 1)];
   while (cells.length % 7) cells.push(null);
   const selectedEvents = eventsByDate[selectedDate] || [];
+  const changeMonth = nextMonth => {
+    onMonthChange(nextMonth);
+    setSelectedDate(isoDate(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 1));
+  };
   const monthEvents = events.filter(event => event.entry.date.startsWith(isoDate(y, m + 1, 1).slice(0, 7)));
 
   return <ScrollView contentContainerStyle={s.content}>
     <Header title="Calendário" sub="Acompanhe todas as datas do ALL." onAdd={onAdd}/>
     <View style={s.monthHead}>
-      <TouchableOpacity onPress={() => onMonthChange(new Date(y, m - 1, 1))}><Text style={s.monthArrow}>‹</Text></TouchableOpacity>
+      <TouchableOpacity onPress={() => changeMonth(new Date(y, m - 1, 1))}><Text style={s.monthArrow}>‹</Text></TouchableOpacity>
       <Text style={s.monthTitle}>{month.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</Text>
-      <TouchableOpacity onPress={() => onMonthChange(new Date(y, m + 1, 1))}><Text style={s.monthArrow}>›</Text></TouchableOpacity>
+      <TouchableOpacity onPress={() => changeMonth(new Date(y, m + 1, 1))}><Text style={s.monthArrow}>›</Text></TouchableOpacity>
     </View>
     <View style={s.calendarGrid}>
       {['D','S','T','Q','Q','S','S'].map((d,i)=><Text key={i} style={s.weekDay}>{d}</Text>)}
