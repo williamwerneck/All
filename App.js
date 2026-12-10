@@ -7,7 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { PURPLE, LILAC, SOFT } from './src/theme/colors';
 import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/item';
 import { createDateEntry, getItemDateEntries, DATE_TYPES, DATE_TYPE_LABELS, RECURRENCE_TYPES, RECURRENCE_LABELS, setDateEntryOccurrenceCompleted } from './src/domain/dateEntry';
-import { formatDateForInput, parseDateInput } from './src/domain/dateFormat';
+import { formatDateForInput, parseDateInput, formatDateTyping, formatTimeTyping } from './src/domain/dateFormat';
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
 import { pickItemImage } from './src/services/imagePicker';
@@ -201,7 +201,7 @@ export default function App() {
               <View style={s.dateEntryTop}><Text style={s.dateEntryNumber}>DATA {index+1}</Text><TouchableOpacity onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).filter(item=>item.id!==entry.id)}))}><Text style={s.removeDate}>Remover</Text></TouchableOpacity></View>
               <View style={s.dateTypeWrap}>{Object.values(DATE_TYPES).map(type=><TouchableOpacity key={type} style={[s.dateTypeChip,entry.type===type&&s.dateTypeChipActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,type}:item)}))}><Text style={[s.dateTypeText,entry.type===type&&s.dateTypeTextActive]}>{DATE_TYPE_LABELS[type]}</Text></TouchableOpacity>)}</View>
               {entry.type===DATE_TYPES.CUSTOM?<Field label="Nome da data" value={entry.label||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,label:v}:item)}))} placeholder="Ex.: Revisão anual"/>:null}
-              <Field label="Data (DD/MM/AAAA)" value={entry.date||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,date:v}:item)}))} placeholder="31/12/2026" keyboardType="numbers-and-punctuation" maxLength={10}/>
+              <Field label="Data (DD/MM/AAAA)" value={entry.date||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,date:formatDateTyping(v)}:item)}))} placeholder="DD/MM/AAAA" keyboardType="number-pad" maxLength={10}/>
               <View style={s.recurrenceBox}>
                 <TouchableOpacity style={s.reminderToggle} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:item.recurrence?null:{frequency:RECURRENCE_TYPES.WEEKLY,endDate:''},completed:false,completedDates:[]}:item)}))}>
                   <Text style={s.reminderToggleText}>{entry.recurrence?.frequency?'✓ Repetição ativada':'＋ Repetir esta data'}</Text>
@@ -209,7 +209,7 @@ export default function App() {
                 {entry.recurrence?.frequency?<View style={s.reminderOptions}>
                   <Text style={s.reminderLabel}>Frequência</Text>
                   <View style={s.reminderChoices}>{Object.values(RECURRENCE_TYPES).map(frequency=><TouchableOpacity key={frequency} style={[s.reminderChoice,entry.recurrence.frequency===frequency&&s.reminderChoiceActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:{...item.recurrence,frequency}}:item)}))}><Text style={[s.reminderChoiceText,entry.recurrence.frequency===frequency&&s.reminderChoiceTextActive]}>{RECURRENCE_LABELS[frequency]}</Text></TouchableOpacity>)}</View>
-                  <Field label="Repetir até (opcional, DD/MM/AAAA)" value={entry.recurrence.endDate||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:{...item.recurrence,endDate:v}}:item)}))} placeholder="31/12/2027" keyboardType="numbers-and-punctuation" maxLength={10}/>
+                  <Field label="Repetir até (opcional, DD/MM/AAAA)" value={entry.recurrence.endDate||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,recurrence:{...item.recurrence,endDate:formatDateTyping(v)}}:item)}))} placeholder="DD/MM/AAAA" keyboardType="number-pad" maxLength={10}/>
                   <Text style={s.reminderHint}>Sem data final, a repetição continua até você desativá-la.</Text>
                 </View>:<Text style={s.reminderHint}>Crie ocorrências diárias, semanais, mensais ou anuais.</Text>}
               </View>
@@ -218,7 +218,7 @@ export default function App() {
                   <Text style={s.reminderToggleText}>{entry.reminder?.enabled?'✓ Lembrete ativado':'＋ Ativar lembrete'}</Text>
                 </TouchableOpacity>
                 {entry.reminder?.enabled?<View style={s.reminderOptions}>
-                  <Field label="Horário do aviso (24h)" value={entry.reminder.time||'09:00'} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{...item.reminder,time:v}}:item)}))} placeholder="09:00" keyboardType="numbers-and-punctuation"/>
+                  <Field label="Horário do aviso (24h)" value={entry.reminder.time||'09:00'} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{...item.reminder,time:formatTimeTyping(v)}}:item)}))} placeholder="HH:MM" keyboardType="number-pad" maxLength={5}/>
                   <Text style={s.reminderLabel}>Avisar com antecedência</Text>
                   <View style={s.reminderChoices}>{[{value:0,label:'No dia'},{value:1,label:'1 dia'},{value:3,label:'3 dias'},{value:7,label:'7 dias'}].map(option=><TouchableOpacity key={option.value} style={[s.reminderChoice,Number(entry.reminder.daysBefore||0)===option.value&&s.reminderChoiceActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{...item.reminder,daysBefore:option.value}}:item)}))}><Text style={[s.reminderChoiceText,Number(entry.reminder.daysBefore||0)===option.value&&s.reminderChoiceTextActive]}>{option.label}</Text></TouchableOpacity>)}</View>
                 </View>:<Text style={s.reminderHint}>Receba um aviso no horário escolhido, no dia do evento ou antes.</Text>}
