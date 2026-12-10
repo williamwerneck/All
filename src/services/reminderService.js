@@ -310,8 +310,9 @@ export function syncAllItemReminders(items, { requestPermission = false } = {}) 
     }
 
     Object.values(byItem).forEach(result => {
-      if (result.status === 'scheduled' && result.limited) result.status = result.scheduled ? 'partial' : 'limit-reached';
-      else if (result.status === 'scheduled' && result.failed) result.status = result.scheduled ? 'partial' : 'error';
+      if (result.failed > 0) result.status = result.scheduled > 0 ? 'partial' : 'error';
+      else if (result.limited) result.status = result.scheduled > 0 ? 'partial' : 'limit-reached';
+      else result.status = 'scheduled';
     });
 
     return {
