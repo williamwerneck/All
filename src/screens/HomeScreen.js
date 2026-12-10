@@ -4,6 +4,7 @@ import { ScrollView, View, Text, TouchableOpacity, TextInput, StyleSheet, Image,
 import { PURPLE, DEEP, LILAC, SOFT } from '../theme/colors';
 import { getItemDateEntries, DATE_TYPE_LABELS } from '../domain/dateEntry';
 import { formatDateForInput, parseDateInput } from '../domain/dateFormat';
+import OrganizationSwitcher from '../components/OrganizationSwitcher';
 
 const isoToday = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const dateLabel = value => formatDateForInput(value);
@@ -18,7 +19,7 @@ const SECTIONS = [
   {id:'shortcuts',label:'Atalhos rápidos'},
 ];
 
-export default function HomeScreen({ items, onAdd, onOpenItem, onNavigate, onGlobalSearch }) {
+export default function HomeScreen({ items, organizations, activeOrganization, onSelectOrganization, onAdd, onOpenItem, onNavigate, onGlobalSearch }) {
   const [query,setQuery]=useState('');
   const [customize,setCustomize]=useState(false);
   const [visible,setVisible]=useState(DEFAULT_SECTIONS);
@@ -56,6 +57,7 @@ export default function HomeScreen({ items, onAdd, onOpenItem, onNavigate, onGlo
       <View style={s.heroTop}><View style={s.brandBlock}><Text style={s.brand}>ALL</Text><Text style={s.brandSlogan}>Organize sua vida</Text><Text style={s.greeting}>{greeting}</Text></View>
         <TouchableOpacity style={s.settings} onPress={()=>onNavigate('Mais')} accessibilityRole="button" accessibilityLabel="Configurações"><Text style={s.settingsGlyph}>⚙</Text></TouchableOpacity>
       </View>
+      <OrganizationSwitcher compact organizations={organizations || []} activeOrganization={activeOrganization} onSelect={onSelectOrganization}/>
       <View style={s.searchBox}><Text style={s.searchIcon}>⌕</Text><TextInput value={query} onChangeText={setQuery} onSubmitEditing={submitSearch} returnKeyType="search" placeholder="Buscar em todos os campos dos itens" placeholderTextColor="#A99BB5" style={s.searchInput}/><TouchableOpacity onPress={submitSearch}><Text style={s.searchAction}>Buscar</Text></TouchableOpacity></View>
       <View style={s.heroBottom}><View><Text style={s.heroEyebrow}>SEU ESPAÇO, EM ORDEM</Text><Text style={s.heroCount}>{items.length}</Text><Text style={s.heroCountLabel}>{items.length===1?'item organizado':'itens organizados'}</Text></View>
         <TouchableOpacity style={s.addButton} onPress={onAdd} activeOpacity={0.82}><Text style={s.addPlus}>＋</Text><Text style={s.addLabel}>Novo item</Text></TouchableOpacity>
