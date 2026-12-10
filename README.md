@@ -100,3 +100,15 @@ A camada de domínio foi ampliada sem trocar a chave nem o formato geral do arma
 - `src/storage/itemStorage.js`: mantém a chave `@all/items/v1` e normaliza os registros ao carregar/salvar, preservando o campo antigo `date` para compatibilidade.
 
 Itens existentes com uma única data continuam sendo interpretados como uma entrada de data do tipo Validade. O calendário agora consulta todas as entradas de data. A interface de gerenciamento de organizações, pastas hierárquicas e múltiplas datas ainda será implementada em etapas próprias; esta entrega prepara as regras e a persistência, sem apresentar controles que ainda não existem.
+
+### Seletor e isolamento por organização
+
+A navegação principal agora permite alternar entre as organizações disponíveis:
+
+- O seletor identifica a organização ativa e apresenta Pessoal/Familiar e Comercial.
+- A Home, a busca/listagem, as pastas por categoria e o calendário recebem somente itens da organização ativa.
+- Novos itens recebem automaticamente o ID da organização selecionada.
+- Itens antigos, sem `organizationId`, permanecem associados à organização Pessoal/Familiar por compatibilidade.
+- A seleção e as organizações são persistidas localmente em `@all/organizations/v1`; os itens continuam em `@all/items/v1`.
+
+A tela de seleção é funcional, mas o fluxo de criação/edição de organizações adicionais, convites, participantes e permissões ainda não foi ligado à interface. A separação atual é local ao aparelho; não representa ainda sincronização entre dispositivos ou compartilhamento na nuvem.
