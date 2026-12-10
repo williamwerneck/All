@@ -212,3 +212,8 @@ A área Relatórios apresenta as seis análises aprovadas, mas os cálculos aind
 ### Galeria de fotos por item
 
 O formulário permite selecionar várias fotos da galeria em uma única operação ou acrescentar novas capturas pela câmera. As imagens são acumuladas em `images[]`; a propriedade legada `image` continua sendo mantida como capa principal para compatibilidade com cartões e telas existentes. É possível definir qualquer foto como capa e remover fotos individualmente. Itens antigos com apenas `image` são normalizados para uma galeria de uma foto ao carregar, sem perder a imagem já cadastrada. As fotos continuam armazenadas localmente conforme o URI fornecido pelo seletor do aparelho.
+
+
+### Sugestões nos campos de categoria e unidade
+
+Os campos Categoria e Unidade exibem sugestões ao receber foco e filtram as opções conforme o usuário digita. As sugestões priorizam valores já utilizados nos itens da organização ativa e incluem opções iniciais comuns. A seleção preenche o campo, mas não impede digitação de categorias ou unidades personalizadas; valores escolhidos são salvos normalmente no item.
