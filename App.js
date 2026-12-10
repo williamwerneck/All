@@ -7,7 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { PURPLE, LILAC, SOFT } from './src/theme/colors';
 import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/item';
 import { createDateEntry, getItemDateEntries, DATE_TYPES, DATE_TYPE_LABELS, RECURRENCE_TYPES, RECURRENCE_LABELS, setDateEntryOccurrenceCompleted } from './src/domain/dateEntry';
-import { formatDateForInput, parseDateInput, formatDateTyping, formatTimeTyping } from './src/domain/dateFormat';
+import { formatDateForInput, parseDateInput, formatDateTyping } from './src/domain/dateFormat';
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
 import SuggestionField from './src/components/SuggestionField';
@@ -261,7 +261,10 @@ export default function App() {
                   <Text style={s.reminderToggleText}>{entry.reminder?.enabled?'✓ Lembrete ativado':'＋ Ativar lembrete'}</Text>
                 </TouchableOpacity>
                 {entry.reminder?.enabled?<View style={s.reminderOptions}>
-                  <Field label="Horário do aviso (24h)" value={entry.reminder.time||'09:00'} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{...item.reminder,time:formatTimeTyping(v)}}:item)}))} placeholder="HH:MM" keyboardType="number-pad" maxLength={5}/>
+                  <View style={s.twoCols}>
+                    <View style={{flex:1}}><Field label="Hora (24h)" value={String(entry.reminder.time||'09:00').split(':')[0]||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>{if(item.id!==entry.id)return item;const parts=String(item.reminder?.time||'09:00').split(':');return {...item,reminder:{...item.reminder,time:(v.replace(/\\D/g,'').slice(0,2)||'')+':'+(parts[1]||'00')}};})))} placeholder="09" keyboardType="number-pad" maxLength={2} accessibilityLabel="Hora do lembrete"/></View>
+                    <View style={{flex:1}}><Field label="Minuto" value={String(entry.reminder.time||'09:00').split(':')[1]||''} onChangeText={v=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>{if(item.id!==entry.id)return item;const parts=String(item.reminder?.time||'09:00').split(':');return {...item,reminder:{...item.reminder,time:(parts[0]||'09')+':'+v.replace(/\\D/g,'').slice(0,2)}};})))} placeholder="00" keyboardType="number-pad" maxLength={2} accessibilityLabel="Minuto do lembrete"/></View>
+                  </View>
                   <Text style={s.reminderLabel}>Avisar com antecedência</Text>
                   <View style={s.reminderChoices}>{[{value:0,label:'No dia'},{value:1,label:'1 dia'},{value:3,label:'3 dias'},{value:7,label:'7 dias'}].map(option=><TouchableOpacity key={option.value} style={[s.reminderChoice,Number(entry.reminder.daysBefore||0)===option.value&&s.reminderChoiceActive]} onPress={()=>setDraft(d=>({...d,dates:(d.dates||[]).map(item=>item.id===entry.id?{...item,reminder:{...item.reminder,daysBefore:option.value}}:item)}))}><Text style={[s.reminderChoiceText,Number(entry.reminder.daysBefore||0)===option.value&&s.reminderChoiceTextActive]}>{option.label}</Text></TouchableOpacity>)}</View>
                 </View>:<Text style={s.reminderHint}>Receba um aviso no horário escolhido, no dia do evento ou antes.</Text>}
