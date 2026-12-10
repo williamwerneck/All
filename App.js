@@ -11,6 +11,10 @@ import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
 import { pickItemImage } from './src/services/imagePicker';
+import HomeScreen from './src/screens/HomeScreen';
+import ItemsScreen from './src/screens/ItemsScreen';
+import FoldersScreen from './src/screens/FoldersScreen';
+import CalendarScreen from './src/screens/CalendarScreen';
 
 
 export default function App() {
@@ -50,37 +54,13 @@ export default function App() {
     }
   };
 
-  const Home = () => <ScrollView contentContainerStyle={s.content}>
-    <Header title="Tudo organizado." sub="Nada importante fica para trás." onAdd={openNew}/>
-    <View style={s.hero}><Text style={s.heroLabel}>SEU ALL, EM UM SÓ LUGAR</Text><Text style={s.heroNumber}>{items.length}</Text><Text style={s.heroText}>itens organizados</Text><TouchableOpacity style={s.heroButton} onPress={openNew}><Text style={s.heroButtonText}>＋  Adicionar item</Text></TouchableOpacity></View>
-    <Text style={s.sectionTitle}>Próximos compromissos</Text>
-    {upcoming.slice(0,4).length ? upcoming.slice(0,4).map(i=><ItemCard key={i.id} item={i} onPress={()=>openEdit(i)} onLongPress={()=>remove(i.id)}/>) : <View style={s.empty}><Text style={s.emptyIcon}>◷</Text><Text style={s.emptyTitle}>Sua agenda está livre</Text><Text style={s.emptyText}>Cadastre uma validade, garantia ou prazo para vê-lo aqui.</Text></View>}
-    <Text style={s.sectionTitle}>Acesso rápido</Text><View style={s.quickRow}>{['Itens','Calendário','Pastas'].map(t=><TouchableOpacity key={t} style={s.quick} onPress={()=>setTab(t)}><Text style={s.quickIcon}>{t==='Itens'?'▤':t==='Calendário'?'▦':'▰'}</Text><Text style={s.quickText}>{t}</Text></TouchableOpacity>)}</View>
-  </ScrollView>;
-
-  const Items = () => <ScrollView contentContainerStyle={s.content}><Header title="Meus itens" sub="Tudo o que você precisa acompanhar." onAdd={openNew}/><TextInput style={s.search} placeholder="Buscar itens..." value={search} onChangeText={setSearch}/>{filtered.length?filtered.map(i=><ItemCard key={i.id} item={i} onPress={()=>openEdit(i)} onLongPress={()=>remove(i.id)}/>):<View style={s.empty}><Text style={s.emptyTitle}>Nenhum item encontrado</Text><Text style={s.emptyText}>Adicione seu primeiro registro ao ALL.</Text></View>}</ScrollView>;
-
-  const Folders = () => {
-    const groups = [...new Set(items.map(i=>i.category||'Geral'))];
-    return <ScrollView contentContainerStyle={s.content}><Header title="Minhas pastas" sub="Organize do seu jeito." onAdd={openNew}/>
-      {groups.length?groups.map(g=><TouchableOpacity key={g} style={s.folder} onPress={()=>{setSearch(g);setTab('Itens')}}><Text style={s.folderIcon}>▰</Text><View style={{flex:1}}><Text style={s.itemName}>{g}</Text><Text style={s.itemMeta}>{items.filter(i=>i.category===g).length} itens</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>):<View style={s.empty}><Text style={s.emptyTitle}>Comece criando seus registros</Text><Text style={s.emptyText}>As categorias aparecerão aqui automaticamente.</Text></View>}
-    </ScrollView>;
+  const screens = {
+    'Início': () => <HomeScreen items={items} upcoming={upcoming} onAdd={openNew} onOpenItem={openEdit} onRemove={remove} onNavigate={setTab}/>,
+    'Itens': () => <ItemsScreen filteredItems={filtered} search={search} onSearchChange={setSearch} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
+    'Calendário': () => <CalendarScreen items={items} upcoming={upcoming} month={month} onMonthChange={setMonth} onAdd={openNew} onOpenItem={openEdit} onRemove={remove}/>,
+    'Pastas': () => <FoldersScreen items={items} onAdd={openNew} onSelectCategory={category=>{setSearch(category);setTab('Itens')}}/>
   };
-
-  const Calendar = () => {
-    const y=month.getFullYear(), m=month.getMonth(), first=new Date(y,m,1).getDay(), count=new Date(y,m+1,0).getDate();
-    const dates = new Set(items.map(i=>i.date).filter(Boolean));
-    const cells=[...Array(first).fill(null),...Array(count).fill(0).map((_,i)=>i+1)];
-    while(cells.length%7) cells.push(null);
-    return <ScrollView contentContainerStyle={s.content}><Header title="Calendário" sub="Datas de todas as áreas do ALL." onAdd={openNew}/>
-      <View style={s.monthHead}><TouchableOpacity onPress={()=>setMonth(new Date(y,m-1,1))}><Text style={s.monthArrow}>‹</Text></TouchableOpacity><Text style={s.monthTitle}>{month.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</Text><TouchableOpacity onPress={()=>setMonth(new Date(y,m+1,1))}><Text style={s.monthArrow}>›</Text></TouchableOpacity></View>
-      <View style={s.calendarGrid}>{['D','S','T','Q','Q','S','S'].map((d,i)=><Text key={i} style={s.weekDay}>{d}</Text>)}{cells.map((d,i)=><View key={i} style={s.dayCell}>{d?<View style={[s.dayBubble,dates.has(`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`)&&s.dayMarked]}><Text style={[s.dayText,dates.has(`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`)&&s.dayTextMarked]}>{d}</Text></View>:null}</View>)}</View>
-      <Text style={s.sectionTitle}>Próximas datas</Text>{upcoming.length?upcoming.map(i=><ItemCard key={i.id} item={i} onPress={()=>openEdit(i)} onLongPress={()=>remove(i.id)}/>):<Text style={s.emptyText}>As datas cadastradas nos seus itens aparecerão aqui.</Text>}
-    </ScrollView>;
-  };
-
-  const screens = {'Início':Home,'Itens':Items,'Calendário':Calendar,'Pastas':Folders};
-  const Screen=screens[tab]||Home;
+  const Screen=screens[tab]||screens['Início'];
 
   return <SafeAreaView style={s.safe}><StatusBar style="dark"/><Screen/>
     <View style={s.nav}>{[['Início','⌂'],['Itens','▤'],['Calendário','▦'],['Pastas','▰']].map(([t,ic])=><TouchableOpacity key={t} style={s.navBtn} onPress={()=>{setTab(t);setSearch('')}}><Text style={[s.navIcon,tab===t&&s.navActive]}>{ic}</Text><Text style={[s.navLabel,tab===t&&s.navActive]}>{t}</Text></TouchableOpacity>)}</View>
