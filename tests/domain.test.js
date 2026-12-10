@@ -6,6 +6,7 @@ import {
   getNextOccurrenceDate,
   isOccurrenceCompleted,
   setDateEntryOccurrenceCompleted,
+  normalizeItemDates,
 } from '../src/domain/dateEntry.js';
 
 test('formata ISO como DD/MM/AAAA', () => {
@@ -63,4 +64,27 @@ test('conclusão de recorrência é independente por ocorrência', () => {
   assert.equal(isOccurrenceCompleted(entry, '2026-12-15'), false);
   const reopened = setDateEntryOccurrenceCompleted(completed, 'date-1', '2026-12-08', false);
   assert.deepEqual(reopened.dates[0].completedDates, []);
+});
+
+
+test('normaliza datas brasileiras antigas ao carregar itens', () => {
+  const item = normalizeItemDates({
+    id: 'legacy-1',
+    date: '03/02/2027',
+    dates: [{
+      id: 'date-legacy',
+      date: '03/02/2027',
+      recurrence: { frequency: RECURRENCE_TYPES.MONTHLY, endDate: '03/05/2027' },
+      completedDates: ['03/03/2027'],
+    }],
+  });
+  assert.equal(item.date, '2027-02-03');
+  assert.equal(item.dates[0].date, '2027-02-03');
+  assert.equal(item.dates[0].recurrence.endDate, '2027-05-03');
+  assert.deepEqual(item.dates[0].completedDates, ['2027-03-03']);
+});
+
+test('mantém datas ISO já existentes durante a normalização', () => {
+  const item = normalizeItemDates({ id: 'iso-1', dates: [{ id: 'd1', date: '2027-02-03' }] });
+  assert.equal(item.dates[0].date, '2027-02-03');
 });
