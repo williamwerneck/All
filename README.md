@@ -85,3 +85,18 @@ O componente raiz mantém o estado, persistência, navegação inferior e modal 
 - `removeItemById`: remove um registro pelo identificador.
 
 O serviço não acessa armazenamento nem depende de componentes React Native. A persistência continua isolada em `src/storage/itemStorage.js`.
+
+### Base de dados para organizações, pastas e múltiplas datas
+
+A camada de domínio foi ampliada sem trocar a chave nem o formato geral do armazenamento de itens existente:
+
+- `src/domain/organization.js`: organizações Pessoal/Familiar e Comercial, normalização e limites locais de criação (2 no Básico; 7 no Upgrade).
+- `src/domain/folder.js`: pastas hierárquicas por `parentId`, vinculadas a uma organização e com referências aos IDs dos itens.
+- `src/domain/dateEntry.js`: datas múltiplas por item, tipos Validade, Garantia, Reposição, Compromisso e Personalizado, além de lembrete, recorrência e conclusão.
+- `src/services/organizationService.js`: consulta e operações de organizações.
+- `src/services/folderService.js`: associação de um item a várias pastas sem duplicar seu registro.
+- `src/storage/organizationStorage.js` e `src/storage/folderStorage.js`: persistência local separada para organizações e pastas.
+- `src/domain/item.js`: normalização dos itens antigos, com organização padrão Pessoal/Familiar, referências de pastas e suporte ao campo `dates[]`.
+- `src/storage/itemStorage.js`: mantém a chave `@all/items/v1` e normaliza os registros ao carregar/salvar, preservando o campo antigo `date` para compatibilidade.
+
+Itens existentes com uma única data continuam sendo interpretados como uma entrada de data do tipo Validade. O calendário agora consulta todas as entradas de data. A interface de gerenciamento de organizações, pastas hierárquicas e múltiplas datas ainda será implementada em etapas próprias; esta entrega prepara as regras e a persistência, sem apresentar controles que ainda não existem.
