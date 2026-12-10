@@ -60,3 +60,23 @@ export function getPrimaryItemDate(item) {
 export function getItemDateValues(item) {
   return getItemDateEntries(item).map(entry => entry.date).filter(Boolean);
 }
+
+
+export function setDateEntryCompleted(item, entryId, completed) {
+  const entries = getItemDateEntries(item).map(entry =>
+    entry.id === entryId ? { ...entry, completed: Boolean(completed) } : entry
+  );
+  return { ...item, dates: entries };
+}
+
+export function getCalendarEvents(items) {
+  return items.flatMap(item =>
+    getItemDateEntries(item)
+      .filter(entry => entry.date)
+      .map(entry => ({ item, entry }))
+  ).sort((a, b) => {
+    const byDate = a.entry.date.localeCompare(b.entry.date);
+    if (byDate !== 0) return byDate;
+    return String(a.item.name || '').localeCompare(String(b.item.name || ''), 'pt-BR');
+  });
+}
