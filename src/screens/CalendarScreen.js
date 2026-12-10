@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, Text, View, TouchableOpacity, StyleSheet, Modal, TextInput, Switch } from 'react-native';
+import { ScrollView, Text, View, TouchableOpacity, StyleSheet, Modal, TextInput, Switch, Alert } from 'react-native';
 import Header from '../components/Header';
 import { getCalendarEvents, DATE_TYPE_LABELS, DATE_TYPES } from '../domain/dateEntry';
 import { PURPLE, SOFT } from '../theme/colors';
+import { formatDateForInput, parseDateInput } from '../domain/dateFormat';
 
 const TYPE_COLORS = {
   [DATE_TYPES.VALIDITY]: '#D95C68', [DATE_TYPES.WARRANTY]: '#5487C7',
@@ -37,7 +38,7 @@ export default function CalendarScreen({items,month,onMonthChange,onAdd,onOpenIt
   const [selectedDate,setSelectedDate]=useState(()=>{const n=new Date();return isoDate(n.getFullYear(),n.getMonth()+1,n.getDate());});
   const [view,setView]=useState('month'), [typeFilter,setTypeFilter]=useState('all'), [statusFilter,setStatusFilter]=useState('pending');
   const [detailEvent,setDetailEvent]=useState(null), [quickVisible,setQuickVisible]=useState(false);
-  const [quickTitle,setQuickTitle]=useState(''), [quickDate,setQuickDate]=useState(selectedDate), [quickType,setQuickType]=useState(DATE_TYPES.APPOINTMENT);
+  const [quickTitle,setQuickTitle]=useState(''), [quickDate,setQuickDate]=useState(formatDateForInput(selectedDate)), [quickType,setQuickType]=useState(DATE_TYPES.APPOINTMENT);
   const [quickReminder,setQuickReminder]=useState(true), [quickTime,setQuickTime]=useState('09:00'), [quickNotes,setQuickNotes]=useState('');
   const today=isoDate(new Date().getFullYear(),new Date().getMonth()+1,new Date().getDate());
   const y=month.getFullYear(), m=month.getMonth(), monthStart=isoDate(y,m+1,1), monthEnd=isoDate(y,m+1,new Date(y,m+1,0).getDate());
@@ -55,8 +56,8 @@ export default function CalendarScreen({items,month,onMonthChange,onAdd,onOpenIt
   const moveSelection=amount=>{const next=shiftDate(selectedDate,amount);setSelectedDate(next);const d=dateFromISO(next);if(d.getMonth()!==month.getMonth()||d.getFullYear()!==month.getFullYear())onMonthChange(new Date(d.getFullYear(),d.getMonth(),1));};
   const movePeriod=dir=>view==='month'?changeMonth(new Date(y,m+dir,1)):moveSelection(dir*(view==='week'?7:1));
   const periodTitle=view==='month'?month.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):view==='week'?formatDate(weekStart)+' – '+formatDate(weekEnd):view==='day'?formatDate(selectedDate,{weekday:'long',day:'numeric',month:'long'}):'Próximos 90 dias';
-  const openQuickReminder=()=>{setQuickTitle('');setQuickDate(selectedDate||today);setQuickType(DATE_TYPES.APPOINTMENT);setQuickReminder(true);setQuickTime('09:00');setQuickNotes('');setQuickVisible(true);};
-  const saveQuickReminder=async()=>{const saved=await onCreateReminder({title:quickTitle,date:quickDate,type:quickType,time:quickTime,reminderEnabled:quickReminder,notes:quickNotes});if(saved){setQuickVisible(false);setView('day');setSelectedDate(quickDate);const d=dateFromISO(quickDate);if(d.getMonth()!==month.getMonth()||d.getFullYear()!==month.getFullYear())onMonthChange(new Date(d.getFullYear(),d.getMonth(),1));}};
+  const openQuickReminder=()=>{setQuickTitle('');setQuickDate(formatDateForInput(selectedDate||today));setQuickType(DATE_TYPES.APPOINTMENT);setQuickReminder(true);setQuickTime('09:00');setQuickNotes('');setQuickVisible(true);};
+  const saveQuickReminder=async()=>{const parsedDate=parseDateInput(quickDate);if(!parsedDate){Alert.alert('Data inválida','Informe uma data válida no formato DD/MM/AAAA, por exemplo 31/12/2026.');return;}const saved=await onCreateReminder({title:quickTitle,date:parsedDate,type:quickType,time:quickTime,reminderEnabled:quickReminder,notes:quickNotes});if(saved){setQuickVisible(false);setView('day');setSelectedDate(parsedDate);const d=dateFromISO(parsedDate);if(d.getMonth()!==month.getMonth()||d.getFullYear()!==month.getFullYear())onMonthChange(new Date(d.getFullYear(),d.getMonth(),1));}};
   const openEventDetail=event=>setDetailEvent(event);
 
   return <>
@@ -114,7 +115,7 @@ export default function CalendarScreen({items,month,onMonthChange,onAdd,onOpenIt
       <View style={s.quickHeader}><TouchableOpacity onPress={()=>setQuickVisible(false)}><Text style={s.cancelText}>Cancelar</Text></TouchableOpacity><Text style={s.quickModalTitle}>Novo lembrete</Text><TouchableOpacity onPress={saveQuickReminder}><Text style={s.saveText}>Salvar</Text></TouchableOpacity></View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.quickForm}>
         <Text style={s.inputLabel}>Nome do compromisso *</Text><TextInput style={s.textInput} value={quickTitle} onChangeText={setQuickTitle} placeholder="Ex.: Consulta médica" placeholderTextColor="#A89EAF" returnKeyType="done"/>
-        <Text style={s.inputLabel}>Data (AAAA-MM-DD)</Text><TextInput style={s.textInput} value={quickDate} onChangeText={setQuickDate} placeholder="2026-12-31" placeholderTextColor="#A89EAF" keyboardType="numbers-and-punctuation"/>
+        <Text style={s.inputLabel}>Data (DD/MM/AAAA)</Text><TextInput style={s.textInput} value={quickDate} onChangeText={setQuickDate} placeholder="31/12/2026" placeholderTextColor="#A89EAF" keyboardType="numbers-and-punctuation"/>
         <Text style={s.inputLabel}>Tipo</Text><View style={s.typeChoices}>{Object.values(DATE_TYPES).map(t=><TouchableOpacity key={t} style={[s.typeChoice,quickType===t&&s.typeChoiceActive]} onPress={()=>setQuickType(t)}><Text style={[s.typeChoiceText,quickType===t&&s.typeChoiceTextActive]}>{DATE_TYPE_LABELS[t]}</Text></TouchableOpacity>)}</View>
         <View style={s.switchRow}><View style={{flex:1}}><Text style={s.inputLabel}>Notificação no aparelho</Text><Text style={s.helperText}>Receba um aviso no dia do compromisso.</Text></View><Switch value={quickReminder} onValueChange={setQuickReminder} trackColor={{false:'#D8D1DE',true:'#CBB4E0'}} thumbColor={quickReminder?PURPLE:'#F8F6FA'}/></View>
         {quickReminder?<><Text style={s.inputLabel}>Horário do aviso</Text><TextInput style={s.textInput} value={quickTime} onChangeText={setQuickTime} placeholder="09:00" placeholderTextColor="#A89EAF" keyboardType="numbers-and-punctuation"/></>:null}
