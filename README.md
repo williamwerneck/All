@@ -135,7 +135,7 @@ O calendário foi evoluído para trabalhar com eventos individuais de cada entra
 - Eventos únicos concluídos ficam visualmente mais claros. Entradas com recorrência informada mantêm a cor normal, conforme a regra visual aprovada.
 - A navegação entre meses posiciona a seleção no primeiro dia do mês aberto.
 
-A conclusão de eventos está implementada, mas a geração automática de próximas ocorrências recorrentes e o agendamento de notificações locais ainda não estão conectados. Embora `expo-notifications` já esteja nas dependências, permissões, canais, horários e regras de antecedência precisam ser configurados e validados em Android/iOS antes de anunciar alertas ativos.
+A conclusão de eventos, a expansão das próximas ocorrências recorrentes e o agendamento de notificações locais estão conectados. O comportamento de permissões, canais, horários e regras de antecedência ainda precisa ser validado em aparelhos Android/iOS antes de considerar o módulo pronto para publicação.
 
 Também foi corrigida a validação do formato ISO `AAAA-MM-DD`, que agora reconhece corretamente dígitos e continua verificando se o dia existe no calendário.
 
@@ -150,7 +150,8 @@ O formulário de cada entrada de data permite ativar um lembrete independente:
 - Ao editar um item, os avisos anteriores daquele item são cancelados e recalculados. Desativar lembretes, concluir uma ocorrência ou excluir o item também provoca a sincronização/cancelamento dos avisos correspondentes.
 - Datas passadas não geram notificações retroativas. Para recorrências com data final, nenhuma ocorrência posterior ao limite é agendada.
 - As operações de agendamento e cancelamento são serializadas para evitar que atualizações simultâneas do mesmo conjunto de itens concorram entre si.
-- O serviço mantém um teto conservador de 60 notificações pendentes no aparelho, considerando o limite operacional do iOS. Se o espaço disponível acabar, o item continua salvo e o aplicativo informa que alguns avisos podem não ter sido agendados.
+- O serviço mantém um teto conservador de 60 notificações pendentes no aparelho, considerando o limite operacional do iOS. O planejamento é global: reúne os lembretes de todos os itens e prioriza os avisos com data/hora mais próxima, evitando que uma série recorrente antiga ocupe as vagas antes de compromissos mais urgentes.
+- Ao salvar, editar, excluir ou concluir uma ocorrência, o ALL recalcula o conjunto de notificações de todos os itens. Ao voltar ao primeiro plano, também reconstrói o agendamento global. Se o limite for atingido, os avisos mais próximos recebem prioridade; o item continua salvo e o aplicativo informa quando algum aviso daquele item ficou sem vaga.
 - Falhas de agendamento são tratadas por ocorrência: uma falha isolada não interrompe automaticamente as tentativas dos demais avisos.
 
 O agendamento é local ao aparelho e não utiliza servidor, push remoto ou armazenamento de fotos na nuvem. No Android, a entrega no horário exato pode depender das regras de economia de bateria e permissões especiais do sistema; o ALL não solicita permissão de alarme exato nesta etapa. O comportamento e os limites precisam ser validados em aparelhos Android e iOS antes de considerar o módulo pronto para publicação.
@@ -164,7 +165,7 @@ As entradas de data agora aceitam repetição diária, semanal, mensal ou anual:
 - O calendário mensal expande as ocorrências apenas para o mês exibido, inclusive quando a série começou em um mês ou ano anterior.
 - Cada ocorrência pode ser concluída ou reaberta independentemente. O histórico fica em `completedDates[]`; a conclusão de uma ocorrência não conclui as demais.
 - Repetições mensais e anuais preservam o dia original quando possível e usam o último dia válido do mês/ano quando necessário (por exemplo, datas no dia 31 ou 29 de fevereiro).
-- Ao voltar ao primeiro plano, o aplicativo atualiza os agendamentos locais. Para cada entrada recorrente com lembrete, o serviço agenda até seis próximas ocorrências futuras; ao concluir uma ocorrência, ela é ignorada e as próximas são recalculadas.
+- Para cada entrada recorrente com lembrete, o serviço considera até seis próximas ocorrências futuras. O planejador global combina essas ocorrências com lembretes únicos de todos os itens e agenda primeiro as datas/hora mais próximas. Ao concluir uma ocorrência, ela é ignorada e o conjunto completo é recalculado.
 
 A recorrência não cria novos itens nem cópias de entradas. A série permanece ligada à entrada original e suas ocorrências são calculadas pelo calendário. O agendamento de notificações continua sujeito às permissões e limites do sistema operacional e precisa de validação em aparelhos reais.
 
