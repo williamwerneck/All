@@ -10,6 +10,7 @@ import { createDateEntry, getItemDateEntries, DATE_TYPES, DATE_TYPE_LABELS, RECU
 import { formatDateForInput, parseDateInput, formatDateTyping, formatTimeTyping } from './src/domain/dateFormat';
 import { loadItems, saveItems } from './src/storage/itemStorage';
 import Field from './src/components/Field';
+import SuggestionField from './src/components/SuggestionField';
 import { pickItemImage } from './src/services/imagePicker';
 import HomeScreen from './src/screens/HomeScreen';
 import ItemsScreen from './src/screens/ItemsScreen';
@@ -85,6 +86,14 @@ export default function App() {
   const organizationFolders = useMemo(() => folders.filter(folder => folder.organizationId === (activeOrganization?.id || 'org-personal')),[folders,activeOrganization]);
   const upcoming = useMemo(() => getUpcomingItems(organizationItems),[organizationItems]);
   const filtered = useMemo(() => filterItems(organizationItems, search),[organizationItems,search]);
+  const categorySuggestions = useMemo(() => {
+    const recent = organizationItems.map(item => String(item.category || '').trim()).filter(Boolean);
+    return [...new Set([...recent, 'Geral', 'Alimentação', 'Limpeza', 'Higiene', 'Casa', 'Eletrônicos', 'Escritório', 'Saúde', 'Documentos', 'Outros'])];
+  }, [organizationItems]);
+  const unitSuggestions = useMemo(() => {
+    const recent = organizationItems.map(item => String(item.unit || '').trim()).filter(Boolean);
+    return [...new Set([...recent, 'unidade', 'kg', 'g', 'L', 'ml', 'caixa', 'pacote', 'un', 'm', 'cm', 'm²'])];
+  }, [organizationItems]);
   const openNew = () => {
     setDraft({ ...createBlankItem(), organizationId: activeOrganization?.id || 'org-personal' });
     setModal(true);
@@ -217,8 +226,8 @@ export default function App() {
           </ScrollView> : null}
           <View style={s.imageActions}><TouchableOpacity style={s.imageBtn} onPress={()=>pickImage(false)}><Text style={s.imageBtnText}>＋ Escolher fotos</Text></TouchableOpacity><TouchableOpacity style={s.imageBtn} onPress={()=>pickImage(true)}><Text style={s.imageBtnText}>＋ Tirar foto</Text></TouchableOpacity></View>
           <Field label="Nome do item *" value={draft.name} onChangeText={v=>setDraft(d=>({...d,name:v}))} placeholder="Ex.: Iogurte natural"/>
-          <Field label="Categoria" value={draft.category} onChangeText={v=>setDraft(d=>({...d,category:v}))} placeholder="Escolha ou personalize" clearDefaultOnFocus fallbackValue="Geral"/>
-          <View style={s.twoCols}><View style={{flex:1}}><Field label="Quantidade" value={draft.quantity} onChangeText={v=>setDraft(d=>({...d,quantity:v.replace(/[^0-9,\.]/g, '')}))} placeholder="Quantidade" keyboardType="decimal-pad" clearDefaultOnFocus fallbackValue="1"/></View><View style={{flex:1}}><Field label="Unidade" value={draft.unit} onChangeText={v=>setDraft(d=>({...d,unit:v}))} placeholder="Escolha ou personalize" clearDefaultOnFocus fallbackValue="unidade"/></View></View>
+          <SuggestionField label="Categoria" value={draft.category} onChangeText={v=>setDraft(d=>({...d,category:v}))} suggestions={categorySuggestions} placeholder="Escolha ou digite uma categoria" clearDefaultOnFocus fallbackValue="Geral"/>
+          <View style={s.twoCols}><View style={{flex:1}}><Field label="Quantidade" value={draft.quantity} onChangeText={v=>setDraft(d=>({...d,quantity:v.replace(/[^0-9,\.]/g, '')}))} placeholder="Quantidade" keyboardType="decimal-pad" clearDefaultOnFocus fallbackValue="1"/></View><View style={{flex:1}}><SuggestionField label="Unidade" value={draft.unit} onChangeText={v=>setDraft(d=>({...d,unit:v}))} suggestions={unitSuggestions} placeholder="Escolha ou digite" clearDefaultOnFocus fallbackValue="unidade"/></View></View>
           <Field label="Localização física" value={draft.location} onChangeText={v=>setDraft(d=>({...d,location:v}))} placeholder="Ex.: Armário da cozinha"/>
           <View style={s.dateSection}>
             <View style={s.dateSectionHeader}><Text style={s.dateSectionTitle}>Datas e lembretes</Text><TouchableOpacity onPress={()=>setDraft(d=>({...d,dates:[...(d.dates||[]),createDateEntry()]}))}><Text style={s.addDate}>＋ Adicionar data</Text></TouchableOpacity></View>
