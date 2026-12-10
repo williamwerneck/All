@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ScrollView, View, Text, TouchableOpacity, TextInput, StyleSheet, Image, Modal, Switch } from 'react-native';
 import { PURPLE, DEEP, LILAC, SOFT } from '../theme/colors';
 import { getItemDateEntries, DATE_TYPE_LABELS } from '../domain/dateEntry';
-import { formatDateForInput } from '../domain/dateFormat';
+import { formatDateForInput, parseDateInput } from '../domain/dateFormat';
 
 const isoToday = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const dateLabel = value => formatDateForInput(value);
@@ -28,13 +28,18 @@ export default function HomeScreen({ items, onAdd, onOpenItem, onNavigate, onGlo
 
   const today=isoToday();
   const horizon=useMemo(()=>{const d=new Date();d.setDate(d.getDate()+7);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');},[]);
-  const entries=useMemo(()=>items.flatMap(item=>getItemDateEntries(item).filter(entry=>entry.date).map(entry=>({item,entry}))),[items]);
-  const pending=entries.filter(({entry})=>!entry.completed && !(entry.completedDates||[]).includes(entry.date));
-  const overdue=pending.filter(({entry})=>entry.date<today);
-  const dueSoon=pending.filter(({entry})=>entry.date>=today && entry.date<=horizon);
-  const upToDate=pending.filter(({entry})=>entry.date>horizon);
+  // Normalize every date before comparison: legacy records may still contain DD/MM/YYYY.
+  const entries=useMemo(()=>items.flatMap(item=>getItemDateEntries(item).map(entry=>({
+    item,
+    entry,
+    dateISO: parseDateInput(entry.date),
+  })).filter(row=>row.dateISO)),[items]);
+  const pending=entries.filter(({entry,dateISO})=>!entry.completed && !(entry.completedDates||[]).map(parseDateInput).includes(dateISO));
+  const overdue=pending.filter(({dateISO})=>dateISO<today);
+  const dueSoon=pending.filter(({dateISO})=>dateISO>=today && dateISO<=horizon);
+  const upToDate=pending.filter(({dateISO})=>dateISO>horizon);
   const recent=useMemo(()=>items.slice().sort((a,b)=>{const ta=Number(String(a.id||'').split('-')[0])||0,tb=Number(String(b.id||'').split('-')[0])||0;return tb-ta;}).slice(0,4),[items]);
-  const upcomingItems=useMemo(()=>items.filter(item=>getItemDateEntries(item).some(entry=>entry.date>=today)).sort((a,b)=>{const next=item=>getItemDateEntries(item).map(entry=>entry.date).filter(date=>date>=today).sort()[0]||'9999-99-99';return next(a).localeCompare(next(b));}),[items,today]);
+  const upcomingItems=useMemo(()=>items.filter(item=>getItemDateEntries(item).some(entry=>{const date=parseDateInput(entry.date);return date&&date>=today;})).sort((a,b)=>{const next=item=>getItemDateEntries(item).map(entry=>parseDateInput(entry.date)).filter(date=>date&&date>=today).sort()[0]||'9999-99-99';return next(a).localeCompare(next(b));}),[items,today]);
   const lowStock=items.filter(item=>item.minimumQuantity!==undefined && Number(item.quantity||0)<=Number(item.minimumQuantity));
   const priority=[...overdue,...dueSoon].slice(0,4);
   const greeting=(()=>{const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';})();
@@ -65,9 +70,9 @@ export default function HomeScreen({ items, onAdd, onOpenItem, onNavigate, onGlo
       </View>
     </View>:null}
 
-    {section('alerts')&&priority.length>0?<View style={s.section}><View style={s.sectionHeading}><Text style={s.sectionTitle}>Alertas prioritários</Text><TouchableOpacity onPress={()=>onNavigate('Calendário')}><Text style={s.seeAll}>Ver calendário</Text></TouchableOpacity></View>{priority.map((event,i)=><TouchableOpacity key={event.item.id+event.entry.id+i} style={s.alertRow} onPress={()=>onOpenItem(event.item)}><View style={[s.alertDot,{backgroundColor:event.entry.date<today?'#D94B58':'#D18A36'}]}/><View style={{flex:1}}><Text style={s.itemName}>{event.item.name}</Text><Text style={s.itemMeta}>{event.entry.date<today?'Data vencida':'Vence em breve'} · {DATE_TYPE_LABELS[event.entry.type]||'Data'}</Text></View><Text style={s.alertDate}>{dateLabel(event.entry.date)}</Text></TouchableOpacity>)}</View>:null}
+    {section('alerts')&&priority.length>0?<View style={s.section}><View style={s.sectionHeading}><Text style={s.sectionTitle}>Alertas prioritários</Text><TouchableOpacity onPress={()=>onNavigate('Calendário')}><Text style={s.seeAll}>Ver calendário</Text></TouchableOpacity></View>{priority.map((event,i)=><TouchableOpacity key={event.item.id+event.entry.id+i} style={s.alertRow} onPress={()=>onOpenItem(event.item)}><View style={[s.alertDot,{backgroundColor:event.dateISO<today?'#D94B58':'#D18A36'}]}/><View style={{flex:1}}><Text style={s.itemName}>{event.item.name}</Text><Text style={s.itemMeta}>{event.dateISO<today?'Data vencida':'Vence em breve'} · {DATE_TYPE_LABELS[event.entry.type]||'Data'}</Text></View><Text style={s.alertDate}>{dateLabel(event.dateISO)}</Text></TouchableOpacity>)}</View>:null}
     {section('stock')&&lowStock.length>0?<TouchableOpacity style={s.stockCard} onPress={()=>onNavigate('Itens')}><View style={s.stockIcon}><Text style={{color:'#A9670C',fontSize:19}}>▤</Text></View><View style={{flex:1}}><Text style={s.cardEyebrow}>ESTOQUE EM ATENÇÃO</Text><Text style={s.stockTitle}>{lowStock.length} {lowStock.length===1?'item precisa':'itens precisam'} de reposição</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>:null}
-    {section('upcoming')&&upcomingItems.length>0?<View style={s.section}><View style={s.sectionHeading}><Text style={s.sectionTitle}>Próximos vencimentos</Text><TouchableOpacity onPress={()=>onNavigate('Calendário')}><Text style={s.seeAll}>Ver calendário</Text></TouchableOpacity></View>{upcomingItems.slice(0,4).map(item=>itemRow(item,(()=>{const e=getItemDateEntries(item).filter(x=>x.date>=today).sort((a,b)=>a.date.localeCompare(b.date))[0];return e?(DATE_TYPE_LABELS[e.type]||'Data')+' · '+dateLabel(e.date):item.category;})()))}</View>:null}
+    {section('upcoming')&&upcomingItems.length>0?<View style={s.section}><View style={s.sectionHeading}><Text style={s.sectionTitle}>Próximos vencimentos</Text><TouchableOpacity onPress={()=>onNavigate('Calendário')}><Text style={s.seeAll}>Ver calendário</Text></TouchableOpacity></View>{upcomingItems.slice(0,4).map(item=>itemRow(item,(()=>{const e=getItemDateEntries(item).map(x=>({...x,dateISO:parseDateInput(x.date)})).filter(x=>x.dateISO&&x.dateISO>=today).sort((a,b)=>a.dateISO.localeCompare(b.dateISO))[0];return e?(DATE_TYPE_LABELS[e.type]||'Data')+' · '+dateLabel(e.dateISO):item.category;})()))}</View>:null}
     {section('recent')&&recent.length>0?<View style={s.section}><View style={s.sectionHeading}><Text style={s.sectionTitle}>Adicionados recentemente</Text><TouchableOpacity onPress={()=>onNavigate('Itens')}><Text style={s.seeAll}>Ver todos</Text></TouchableOpacity></View>{recent.map(item=>itemRow(item,item.category||'Geral'))}</View>:null}
     {section('shortcuts')?<View style={s.section}><View style={s.sectionHeading}><Text style={s.sectionTitle}>Acesso rápido</Text><TouchableOpacity onPress={()=>setCustomize(true)}><Text style={s.seeAll}>Personalizar</Text></TouchableOpacity></View><View style={s.shortcuts}>
       {[['Itens','▤','Seus registros'],['Calendário','▦','Datas e eventos'],['Relatórios','▥','Visão geral'],['Mais','•••','Outros recursos']].map(([name,glyph,desc])=><TouchableOpacity key={name} style={s.shortcut} onPress={()=>onNavigate(name)} activeOpacity={0.78}><View style={s.shortcutIcon}><Text style={s.shortcutGlyph}>{glyph}</Text></View><Text style={s.shortcutLabel}>{name}</Text><Text style={s.shortcutDesc}>{desc}</Text></TouchableOpacity>)}
