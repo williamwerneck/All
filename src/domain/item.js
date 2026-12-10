@@ -15,6 +15,7 @@ export function createBlankItem() {
     folderIds: [],
     notes: '',
     image: null,
+    images: [],
   };
 }
 
@@ -24,6 +25,12 @@ export function normalizeItem(item) {
     ...normalized,
     organizationId: normalized.organizationId || 'org-personal',
     folderIds: Array.isArray(normalized.folderIds) ? [...new Set(normalized.folderIds)] : [],
+    images: Array.isArray(normalized.images) && normalized.images.length
+      ? [...new Set(normalized.images.filter(uri => typeof uri === 'string' && uri))]
+      : (normalized.image ? [normalized.image] : []),
+    image: (Array.isArray(normalized.images) && normalized.images.length
+      ? normalized.images[0]
+      : normalized.image) || null,
   };
 }
 
