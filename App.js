@@ -94,7 +94,6 @@ export default function App() {
     if(dateEntries.some(entry => entry.reminder?.enabled && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(entry.reminder.time || '09:00')))) return Alert.alert('Horário inválido','Informe o horário no formato 24 horas, por exemplo 09:00.');
     if(dateEntries.some(entry => entry.recurrence?.frequency && !entry.date)) return Alert.alert('Data inicial obrigatória','Informe a data antes de configurar a repetição.');
     if(dateEntries.some(entry => entry.recurrence?.endDate && (!isValidISODate(entry.recurrence.endDate) || entry.recurrence.endDate < entry.date))) return Alert.alert('Fim da repetição inválido','Informe uma data final válida, igual ou posterior à data inicial.');
-    if(dateEntries.some(entry => entry.recurrence?.endDate && (!isValidISODate(entry.recurrence.endDate) || entry.recurrence.endDate < entry.date))) return Alert.alert('Fim da repetição inválido','Informe uma data final válida, igual ou posterior à data inicial.');
     const primaryDate = dateEntries.find(entry => entry.date)?.date || '';
     const itemToSave = { ...draft, date: primaryDate, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' };
     const reminderResult = await syncItemReminders(itemToSave, { requestPermission: true }).catch(() => ({ status: 'error' }));
