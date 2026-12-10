@@ -3,7 +3,7 @@ import { getItemDateValues, normalizeItemDates } from './dateEntry';
 
 export function createBlankItem() {
   return {
-    id: String(Date.now()),
+    id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8),
     organizationId: 'org-personal',
     name: '',
     category: 'Geral',
