@@ -14,7 +14,7 @@ import ItemsScreen from './src/screens/ItemsScreen';
 import FoldersScreen from './src/screens/FoldersScreen';
 import CalendarScreen from './src/screens/CalendarScreen';
 import { filterItems, removeItemById, upsertItem } from './src/services/itemService';
-import { loadOrganizations, saveOrganizations } from './src/storage/organizationStorage';
+import { loadOrganizations, saveOrganizations, loadActiveOrganizationId, saveActiveOrganizationId } from './src/storage/organizationStorage';
 import { createDefaultOrganizations } from './src/domain/organization';
 import { getOrganizationItems } from './src/services/organizationService';
 import OrganizationSwitcher from './src/components/OrganizationSwitcher';
@@ -35,16 +35,17 @@ export default function App() {
     Promise.all([
       loadItems().catch(() => []),
       loadOrganizations().catch(() => createDefaultOrganizations()),
-    ]).then(([savedItems, savedOrganizations]) => {
+      loadActiveOrganizationId().catch(() => null),
+    ]).then(([savedItems, savedOrganizations, savedActiveOrganizationId]) => {
       setItems(savedItems);
       setOrganizations(savedOrganizations);
-      if (savedOrganizations.length && !savedOrganizations.some(org => org.id === activeOrganizationId)) {
-        setActiveOrganizationId(savedOrganizations[0].id);
-      }
+      const validSavedSelection = savedOrganizations.some(org => org.id === savedActiveOrganizationId);
+      setActiveOrganizationId(validSavedSelection ? savedActiveOrganizationId : (savedOrganizations[0]?.id || 'org-personal'));
     }).finally(() => setReady(true));
   },[]);
   useEffect(() => { if(ready) saveItems(items).catch(() => {}); },[items,ready]);
   useEffect(() => { if(ready) saveOrganizations(organizations).catch(() => {}); },[organizations,ready]);
+  useEffect(() => { if(ready && activeOrganizationId) saveActiveOrganizationId(activeOrganizationId).catch(() => {}); },[activeOrganizationId,ready]);
 
   const activeOrganization = useMemo(
     () => organizations.find(org => org.id === activeOrganizationId) || organizations[0] || null,
