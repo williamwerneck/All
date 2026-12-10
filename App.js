@@ -3,34 +3,33 @@ import {
   SafeAreaView, View, Text, TextInput, TouchableOpacity, ScrollView,
   StyleSheet, Alert, Modal, Platform, KeyboardAvoidingView, Image
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
+import { PURPLE, LILAC, SOFT } from './src/theme/colors';
+import { createBlankItem, getUpcomingItems, isValidISODate } from './src/domain/item';
+import { loadItems, saveItems } from './src/storage/itemStorage';
+import Field from './src/components/Field';
 
-const PURPLE = '#820AD1', DEEP = '#6A00B8', LILAC = '#B56BE8', SOFT = '#F5EDFA';
-const KEY = '@all/items/v1';
-const todayISO = () => new Date().toISOString().slice(0,10);
-const blank = () => ({ id: String(Date.now()), name:'', category:'Geral', quantity:'1', unit:'unidade', location:'', date:'', notes:'', image:null });
 
 export default function App() {
   const [items,setItems] = useState([]);
   const [ready,setReady] = useState(false);
   const [tab,setTab] = useState('Início');
   const [modal,setModal] = useState(false);
-  const [draft,setDraft] = useState(blank());
+  const [draft,setDraft] = useState(createBlankItem());
   const [search,setSearch] = useState('');
   const [month,setMonth] = useState(new Date());
 
-  useEffect(() => { (async()=>{ try { const raw=await AsyncStorage.getItem(KEY); if(raw) setItems(JSON.parse(raw)); } catch(e){} setReady(true); })(); },[]);
-  useEffect(() => { if(ready) AsyncStorage.setItem(KEY,JSON.stringify(items)).catch(()=>{}); },[items,ready]);
+  useEffect(() => { loadItems().then(setItems).catch(() => {}).finally(() => setReady(true)); },[]);
+  useEffect(() => { if(ready) saveItems(items).catch(() => {}); },[items,ready]);
 
-  const upcoming = useMemo(() => items.filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date)),[items]);
+  const upcoming = useMemo(() => getUpcomingItems(items),[items]);
   const filtered = useMemo(() => items.filter(x=>(x.name+' '+x.category+' '+x.location).toLowerCase().includes(search.toLowerCase())),[items,search]);
-  const openNew = () => { setDraft(blank()); setModal(true); };
+  const openNew = () => { setDraft(createBlankItem()); setModal(true); };
   const openEdit = item => { setDraft({...item}); setModal(true); };
   const save = () => {
     if(!draft.name.trim()) return Alert.alert('Nome obrigatório','Informe o nome do item.');
-    if(draft.date && !/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) return Alert.alert('Data inválida','Use o formato AAAA-MM-DD.');
+    if(draft.date && !isValidISODate(draft.date)) return Alert.alert('Data inválida','Use o formato AAAA-MM-DD.');
     setItems(old => old.some(x=>x.id===draft.id) ? old.map(x=>x.id===draft.id?draft:x) : [draft,...old]);
     setModal(false);
   };
@@ -104,8 +103,6 @@ export default function App() {
     </Modal>
   </SafeAreaView>;
 }
-
-function Field({label,...props}) { return <View style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput {...props} style={[s.input,props.multiline&&{height:90,textAlignVertical:'top'}]}/></View> }
 
 const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:'#FBF8FD'},content:{padding:20,paddingBottom:28},header:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:20},brand:{fontSize:13,fontWeight:'900',letterSpacing:3,color:PURPLE,marginBottom:7},heading:{fontSize:25,fontWeight:'800',color:'#251B2D'},sub:{fontSize:12,color:'#716879',marginTop:5},addCircle:{width:42,height:42,borderRadius:21,backgroundColor:PURPLE,alignItems:'center',justifyContent:'center'},addPlus:{color:'white',fontSize:26,marginTop:-3},
