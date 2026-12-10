@@ -1,10 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ScrollView, View, Text, TouchableOpacity, TextInput, StyleSheet, Image, Modal, Switch } from 'react-native';
-import { PURPLE, LILAC, SOFT, COLORS } from '../theme/colors';
+import { PURPLE, LILAC, SOFT } from '../theme/colors';
 import { getItemDateEntries, DATE_TYPE_LABELS } from '../domain/dateEntry';
 
 const isoToday = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const dateLabel = value => { if(!value)return ''; const [y,m,d]=value.split('-'); return d+'/'+m+'/'+y; };
+const HOME_LAYOUT_KEY='@all/home-layout/v1';
+const DEFAULT_SECTIONS=['summary','upcoming','recent','alerts','shortcuts','stock'];
 const SECTIONS = [
   {id:'summary',label:'Resumo de vencimentos'},
   {id:'stock',label:'Resumo do estoque'},
@@ -14,10 +17,13 @@ const SECTIONS = [
   {id:'shortcuts',label:'Atalhos rápidos'},
 ];
 
-export default function HomeScreen({ items, upcoming, organizationName, onAdd, onOpenItem, onNavigate, onGlobalSearch }) {
+export default function HomeScreen({ items, onAdd, onOpenItem, onNavigate, onGlobalSearch }) {
   const [query,setQuery]=useState('');
   const [customize,setCustomize]=useState(false);
-  const [visible,setVisible]=useState(['summary','upcoming','recent','alerts','shortcuts','stock']);
+  const [visible,setVisible]=useState(DEFAULT_SECTIONS);
+  const [layoutLoaded,setLayoutLoaded]=useState(false);
+  useEffect(()=>{AsyncStorage.getItem(HOME_LAYOUT_KEY).then(raw=>{if(raw){const saved=JSON.parse(raw);if(Array.isArray(saved))setVisible(saved.filter(id=>SECTIONS.some(section=>section.id===id));}}).catch(()=>{}).finally(()=>setLayoutLoaded(true));},[]);
+  useEffect(()=>{if(layoutLoaded)AsyncStorage.setItem(HOME_LAYOUT_KEY,JSON.stringify(visible)).catch(()=>{});},[visible,layoutLoaded]);
   const today=isoToday();
   const entries=useMemo(()=>items.flatMap(item=>getItemDateEntries(item).filter(entry=>entry.date).map(entry=>({item,entry}))),[items]);
   const pending=entries.filter(({entry})=>!entry.completed && !(entry.completedDates||[]).includes(entry.date));
