@@ -15,6 +15,7 @@ const CHANNEL_ID = 'all-reminders';
 const MAX_PENDING_REMINDERS = 60;
 let reminderQueue = Promise.resolve();
 let androidChannelReady = false;
+let activeChannelId = 'all-reminders-sound';
 
 function enqueueReminderTask(task) {
   const result = reminderQueue.then(task, task);
@@ -37,23 +38,26 @@ function permissionIsAllowed(permission) {
   );
 }
 
-export async function requestReminderPermission() {
-  if (Platform.OS === 'android') {
-    try {
-      await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-        name: 'Lembretes do ALL',
-        importance: Notifications.AndroidImportance.DEFAULT,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#7650A8',
-      });
-      androidChannelReady = true;
-    } catch (error) {
-      // Expo Go / native runtime incompatibilities must not block item saves.
-      androidChannelReady = false;
-      console.warn('[ALL] Falha ao criar canal personalizado; usando canal padrão:', error?.message || String(error));
-    }
+async function ensureAndroidChannel(soundEnabled = true) {
+  if (Platform.OS !== 'android') return;
+  activeChannelId = soundEnabled ? 'all-reminders-sound' : 'all-reminders-silent';
+  try {
+    await Notifications.setNotificationChannelAsync(activeChannelId, {
+      name: soundEnabled ? 'Lembretes do ALL (com som)' : 'Lembretes do ALL (silenciosos)',
+      importance: Notifications.AndroidImportance.DEFAULT,
+      vibrationPattern: soundEnabled ? [0, 250, 250, 250] : [],
+      sound: soundEnabled ? 'default' : null,
+      lightColor: '#7650A8',
+    });
+    androidChannelReady = true;
+  } catch (error) {
+    androidChannelReady = false;
+    console.warn('[ALL] Falha ao criar canal personalizado; usando canal padrão:', error?.message || String(error));
   }
+}
 
+export async function requestReminderPermission(soundEnabled = true) {
+  await ensureAndroidChannel(soundEnabled);
   let permission = await Notifications.getPermissionsAsync();
   if (!permissionIsAllowed(permission)) {
     permission = await Notifications.requestPermissionsAsync();
@@ -84,7 +88,8 @@ export function cancelItemReminders(itemId) {
   return enqueueReminderTask(() => cancelItemRemindersNow(itemId));
 }
 
-async function syncItemRemindersNow(item, { requestPermission = false } = {}) {
+async function syncItemRemindersNow(item, { requestPermission = false, soundEnabled = true } = {}) {
+  await ensureAndroidChannel(soundEnabled);
   await cancelItemRemindersNow(item.id);
   const entries = (item.dates || []).filter(entry =>
     entry.date && entry.reminder?.enabled && !entry.completed
@@ -92,7 +97,7 @@ async function syncItemRemindersNow(item, { requestPermission = false } = {}) {
   if (!entries.length) return { status: 'no-reminders', scheduled: 0 };
 
   const permissionAllowed = requestPermission
-    ? await requestReminderPermission()
+    ? await requestReminderPermission(soundEnabled)
     : permissionIsAllowed(await Notifications.getPermissionsAsync());
   if (!permissionAllowed) return { status: 'permission-denied', scheduled: 0 };
 
@@ -140,13 +145,13 @@ async function syncItemRemindersNow(item, { requestPermission = false } = {}) {
             title: typeLabel + ': ' + title,
             body: 'Data prevista: ' + occurrence.occurrenceDate.split('-').reverse().join('/'),
             data: { itemId: item.id, entryId: entry.id, occurrenceDate: occurrence.occurrenceDate, organizationId: item.organizationId },
-            sound: true,
+            sound: soundEnabled,
           },
           trigger: Platform.OS === 'android'
             ? {
                 type: Notifications.SchedulableTriggerInputTypes.DATE,
                 date: occurrence.reminderDate,
-                ...(androidChannelReady ? { channelId: CHANNEL_ID } : {}),
+                ...(androidChannelReady ? { channelId: activeChannelId } : {}),
               }
             : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: occurrence.reminderDate },
         });
@@ -220,7 +225,7 @@ function collectItemReminderCandidates(item) {
   return candidates;
 }
 
-function reminderContent(candidate) {
+function reminderContent(candidate, soundEnabled = true) {
   const { item, entry, occurrenceDate } = candidate;
   const title = entry.label || item.name || 'Lembrete do ALL';
   const typeLabel = entry.type === 'validity' ? 'Validade'
@@ -243,8 +248,9 @@ function reminderContent(candidate) {
 
 // Plan all local reminders together so recurring entries cannot occupy the
 // device's entire pending-notification allowance before nearer one-off events.
-export function syncAllItemReminders(items, { requestPermission = false } = {}) {
+export function syncAllItemReminders(items, { requestPermission = false, soundEnabled = true } = {}) {
   return enqueueReminderTask(async () => {
+    await ensureAndroidChannel(soundEnabled);
     await cancelAllItemRemindersNow();
     const candidates = (items || []).flatMap(collectItemReminderCandidates)
       .sort((a, b) => a.reminderDate.getTime() - b.reminderDate.getTime());
@@ -321,7 +327,7 @@ export function syncAllItemReminders(items, { requestPermission = false } = {}) 
 
       try {
         await Notifications.scheduleNotificationAsync({
-          content: reminderContent(candidate),
+          content: reminderContent(candidate, soundEnabled),
           trigger: Platform.OS === 'android'
             ? {
                 type: Notifications.SchedulableTriggerInputTypes.DATE,
