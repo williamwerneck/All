@@ -141,16 +141,19 @@ Também foi corrigida a validação do formato ISO `AAAA-MM-DD`, que agora recon
 
 ### Lembretes e notificações locais
 
-O formulário de cada entrada de data agora permite ativar um lembrete independente:
+O formulário de cada entrada de data permite ativar um lembrete independente:
 
 - Horário configurável no formato de 24 horas, com padrão inicial de 09:00.
 - Antecedência configurável: no dia, 1, 3 ou 7 dias antes.
 - A permissão do sistema é solicitada somente quando o usuário salva um item com pelo menos um lembrete ativado.
-- No Android, o ALL cria o canal de notificações `Lembretes do ALL`; no iOS, utiliza a autorização nativa de notificações.
-- Ao editar um item, os avisos anteriores daquele item são cancelados e os novos são agendados. Desativar um lembrete, concluir a data ou excluir o item também cancela os avisos correspondentes.
-- Datas passadas não geram notificações retroativas.
+- No Android, o ALL cria o canal de notificações `Lembretes do ALL`; no iOS, utiliza a autorização nativa, incluindo autorização provisória.
+- Ao editar um item, os avisos anteriores daquele item são cancelados e recalculados. Desativar lembretes, concluir uma ocorrência ou excluir o item também provoca a sincronização/cancelamento dos avisos correspondentes.
+- Datas passadas não geram notificações retroativas. Para recorrências com data final, nenhuma ocorrência posterior ao limite é agendada.
+- As operações de agendamento e cancelamento são serializadas para evitar que atualizações simultâneas do mesmo conjunto de itens concorram entre si.
+- O serviço mantém um teto conservador de 60 notificações pendentes no aparelho, considerando o limite operacional do iOS. Se o espaço disponível acabar, o item continua salvo e o aplicativo informa que alguns avisos podem não ter sido agendados.
+- Falhas de agendamento são tratadas por ocorrência: uma falha isolada não interrompe automaticamente as tentativas dos demais avisos.
 
-O agendamento é local ao aparelho e não utiliza servidor, push remoto ou armazenamento de fotos na nuvem. No Android, a entrega em horário exato pode depender das regras de economia de bateria e permissões especiais do sistema; o ALL não solicita permissão de alarme exato nesta etapa. O comportamento precisa ser validado em aparelhos Android e iOS antes de considerar o módulo pronto para publicação.
+O agendamento é local ao aparelho e não utiliza servidor, push remoto ou armazenamento de fotos na nuvem. No Android, a entrega no horário exato pode depender das regras de economia de bateria e permissões especiais do sistema; o ALL não solicita permissão de alarme exato nesta etapa. O comportamento e os limites precisam ser validados em aparelhos Android e iOS antes de considerar o módulo pronto para publicação.
 
 ### Recorrência de datas e histórico de ocorrências
 
