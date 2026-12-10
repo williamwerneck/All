@@ -266,7 +266,8 @@ export function syncAllItemReminders(items, { requestPermission = false } = {}) 
       return { status: 'permission-denied', scheduled: 0, failed: 0, limited: false, byItem };
     }
 
-    let remaining = MAX_PENDING_REMINDERS;
+    const alreadyScheduled = await Notifications.getAllScheduledNotificationsAsync();
+    let remaining = Math.max(0, MAX_PENDING_REMINDERS - alreadyScheduled.length);
     let scheduled = 0;
     let failed = 0;
     let limited = false;
