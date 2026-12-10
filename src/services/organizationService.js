@@ -15,11 +15,3 @@ export function addOrganization(organizations, organization, plan = 'basic') {
 export function getOrganizationById(organizations, organizationId) {
   return organizations.find(organization => organization.id === organizationId) || null;
 }
-
-export function getOrganizationItems(items, organizationId) {
-  return items.filter(item => (item.organizationId || 'org-personal') === organizationId);
-}
-
-export function getOrganizationById(organizations, organizationId) {
-  return organizations.find(organization => organization.id === organizationId) || null;
-}
