@@ -124,7 +124,7 @@ export default function App() {
     const itemToSave = { ...draft, date: primaryDate, organizationId: draft.organizationId || activeOrganization?.id || 'org-personal' };
     const nextItems = upsertItem(itemsRef.current, itemToSave);
     const shouldRequestPermission = dateEntries.some(entry => entry.reminder?.enabled);
-    const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: shouldRequestPermission }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: {} }));
+    const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: shouldRequestPermission }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: { [itemToSave.id]: { status: 'error', errorMessage: error?.message || String(error) } } }));
     const reminderResult = scheduleResult.byItem?.[itemToSave.id] || { status: 'scheduled' };
     setItems(nextItems);
     setModal(false);
@@ -165,7 +165,7 @@ export default function App() {
       notes: String(notes || '').trim(),
     };
     const nextItems = upsertItem(itemsRef.current, newItem);
-    const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: Boolean(reminderEnabled) }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: {} }));
+    const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: Boolean(reminderEnabled) }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: { [newItem.id]: { status: 'error', errorMessage: error?.message || String(error) } } }));
     const reminderResult = scheduleResult.byItem?.[newItem.id] || { status: 'scheduled' };
     setItems(nextItems);
     if (reminderResult.status === 'permission-denied') {
