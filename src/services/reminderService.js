@@ -155,7 +155,6 @@ async function syncItemRemindersNow(item, { requestPermission = false } = {}) {
       } catch (error) {
         failed += 1;
         lastError = error?.message || String(error);
-        byItem[itemId].errorMessage = lastError;
         console.warn('[ALL] Falha ao agendar notificação local:', lastError, {
           platform: Platform.OS,
           itemId: item.id,
@@ -197,7 +196,7 @@ function collectItemReminderCandidates(item) {
 
   for (const entry of entries) {
     const timeValue = String(entry.reminder?.time || '09:00');
-    if (!/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(timeValue)) continue;
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(timeValue)) continue;
 
     let occurrenceDate = entry.date;
     let added = 0;
