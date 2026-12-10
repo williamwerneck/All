@@ -197,3 +197,13 @@ npm run test:domain
 ```
 
 A atualização do SDK exige reinstalar as dependências e, quando aplicável, gerar novamente os projetos nativos e recompilar o aplicativo. O Expo Go precisa corresponder ao SDK do projeto. A validação final de notificações e módulos nativos deve ser feita em um development build, além do Expo Go.
+
+
+### Home e navegação geral
+
+A Home foi atualizada com saudação, seletor da organização ativa, busca nos campos preenchidos dos itens, resumo de vencimentos, alertas prioritários, próximos vencimentos, itens adicionados recentemente, atalhos e botão de inclusão. Blocos sem dados não são exibidos; os blocos podem ser ativados ou ocultados e a seleção fica salva localmente no aparelho.
+
+A navegação inferior agora apresenta cinco áreas: Início, Itens, Calendário, Relatórios e Mais. Pastas fica acessível pela área Mais. O atalho de busca na Home abre a listagem de itens com o texto pesquisado e teclado em foco. A pesquisa percorre os campos preenchidos dos registros, inclusive estruturas aninhadas e campos personalizados existentes.
+
+A área Relatórios apresenta as seis análises aprovadas, mas os cálculos ainda não foram conectados à interface. A área Mais já dá acesso às Pastas; configurações de conta, plano, preferências e ajuda permanecem pendentes de integração. A personalização dos blocos da Home é local ao aparelho.
+
