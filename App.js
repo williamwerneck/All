@@ -125,10 +125,11 @@ export default function App() {
     const nextItems = upsertItem(itemsRef.current, itemToSave);
     const shouldRequestPermission = dateEntries.some(entry => entry.reminder?.enabled);
     const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: shouldRequestPermission }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: { [itemToSave.id]: { status: 'error', errorMessage: error?.message || String(error) } } }));
-    const reminderResult = scheduleResult.byItem?.[itemToSave.id] || { status: 'scheduled' };
+    const reminderResult = scheduleResult.byItem?.[itemToSave.id] || { status: shouldRequestPermission ? scheduleResult.status : 'scheduled' };
     setItems(nextItems);
     setModal(false);
     if (reminderResult.status === 'permission-denied') Alert.alert('Notificações desativadas','O item foi salvo, mas o sistema não autorizou os lembretes. Você pode ativar as notificações nas configurações do aparelho.');
+    else if (reminderResult.status === 'no-future-occurrences') Alert.alert('Lembrete não agendado','O item foi salvo, mas nenhuma ocorrência futura válida foi encontrada. Confira a data e o horário configurados.');
     else if (reminderResult.status === 'limit-reached') Alert.alert('Limite de lembretes do aparelho','O item foi salvo. O sistema atingiu o limite seguro de notificações pendentes; alguns avisos futuros não foram agendados.');
     else if (reminderResult.status === 'partial' || reminderResult.status === 'error') Alert.alert('Lembrete não agendado','O item foi salvo, mas houve uma falha ao agendar um ou mais avisos neste aparelho.' + (reminderResult.errorMessage ? '\n\nDetalhe: ' + reminderResult.errorMessage : ''));
   };
@@ -166,10 +167,12 @@ export default function App() {
     };
     const nextItems = upsertItem(itemsRef.current, newItem);
     const scheduleResult = await syncAllItemReminders(nextItems, { requestPermission: Boolean(reminderEnabled) }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error), byItem: { [newItem.id]: { status: 'error', errorMessage: error?.message || String(error) } } }));
-    const reminderResult = scheduleResult.byItem?.[newItem.id] || { status: 'scheduled' };
+    const reminderResult = scheduleResult.byItem?.[newItem.id] || { status: reminderEnabled ? scheduleResult.status : 'scheduled' };
     setItems(nextItems);
     if (reminderResult.status === 'permission-denied') {
       Alert.alert('Notificações desativadas', 'O compromisso foi salvo, mas o sistema não autorizou os lembretes.');
+    } else if (reminderResult.status === 'no-future-occurrences') {
+      Alert.alert('Lembrete não agendado', 'O compromisso foi salvo, mas nenhuma ocorrência futura válida foi encontrada. Confira a data e o horário configurados.');
     } else if (reminderResult.status === 'limit-reached') {
       Alert.alert('Limite de lembretes do aparelho', 'O compromisso foi salvo. O sistema atingiu o limite seguro de notificações pendentes; este aviso pode não ter sido agendado.');
     } else if (reminderResult.status === 'partial' || reminderResult.status === 'error') {
