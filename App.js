@@ -149,7 +149,7 @@ export default function App() {
       dates: [entry],
       notes: String(notes || '').trim(),
     };
-    const reminderResult = await syncItemReminders(newItem, { requestPermission: true }).catch(() => ({ status: 'error' }));
+    const reminderResult = await syncItemReminders(newItem, { requestPermission: true }).catch(error => ({ status: 'error', errorMessage: error?.message || String(error) }));
     setItems(old => upsertItem(old, newItem));
     if (reminderResult.status === 'permission-denied') {
       Alert.alert('Notificações desativadas', 'O compromisso foi salvo, mas o sistema não autorizou os lembretes.');
