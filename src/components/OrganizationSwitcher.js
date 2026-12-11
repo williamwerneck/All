@@ -8,7 +8,7 @@ export default function OrganizationSwitcher({ organizations, activeOrganization
   return <>
     <TouchableOpacity style={[s.trigger, compact && s.compactTrigger]} onPress={() => setVisible(true)} accessibilityRole="button" accessibilityLabel="Trocar organização">
       {!compact ? <View style={s.dot}/> : null}
-      <View style={s.triggerText}>{!compact ? <Text style={s.eyebrow}>ESPAÇO ATIVO</Text> : null}<Text style={[s.name, compact && s.compactName]}>{activeOrganization?.name || 'Selecionar organização'}</Text></View>
+      <View style={s.triggerText}>{!compact ? <Text style={s.eyebrow}>ESPAÇO ATIVO</Text> : null}<Text style={[s.name, compact && s.compactName]}>{compact ? (activeOrganization?.type === 'commercial' ? 'Comercial' : 'Pessoal') : (activeOrganization?.name || 'Selecionar organização')}</Text></View>
       <Text style={[s.chevron, compact && s.compactChevron]}>⌄</Text>
     </TouchableOpacity>
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
