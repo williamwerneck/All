@@ -55,7 +55,7 @@ export default function HomeScreen({ items, organizations, activeOrganization, o
   return <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
     <View style={s.hero}>
       <View style={s.heroTop}>
-        <View style={s.brandBlock}><Text style={s.brand}>ALL</Text><Text style={s.brandSlogan}>Organize sua vida</Text></View>
+        <View style={s.brandBlock}><Image source={require('./assets/all-logo-white.png')} style={s.brandLogo} resizeMode="contain"/><Text style={s.brandSlogan}>Organize sua vida</Text></View>
         <View style={s.heroActions}>
           <OrganizationSwitcher compact organizations={organizations || []} activeOrganization={activeOrganization} onSelect={onSelectOrganization}/>
           <TouchableOpacity style={s.settings} onPress={()=>onNavigate('Mais')} accessibilityRole="button" accessibilityLabel="Configurações"><Text style={s.settingsGlyph}>⚙</Text></TouchableOpacity>
@@ -90,11 +90,11 @@ const s=StyleSheet.create({
  screen:{flex:1,backgroundColor:'#F7F4FA'},
  content:{paddingBottom:30},
  hero:{backgroundColor:DEEP,paddingHorizontal:20,paddingTop:22,paddingBottom:24,borderBottomLeftRadius:28,borderBottomRightRadius:28},
- heroTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20},
+ heroTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:20},
  heroActions:{flexDirection:'row',alignItems:'center',justifyContent:'flex-end',gap:12,flexShrink:0},
- brandBlock:{flex:1},
- brand:{fontSize:42,fontWeight:'900',letterSpacing:7,color:'#FFFFFF'},
- brandSlogan:{fontSize:15,fontWeight:'700',letterSpacing:0.6,color:'#F0DDFB',marginTop:2},
+ brandBlock:{flex:1,alignItems:'flex-start'},
+ brandLogo:{width:138,height:65},
+ brandSlogan:{fontSize:13,fontWeight:'700',letterSpacing:0.5,color:'#F0DDFB',marginTop:-2},
  settings:{width:42,height:42,borderRadius:21,backgroundColor:'rgba(255,255,255,0.16)',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.24)'},
  settingsGlyph:{fontSize:20,color:'#FFFFFF'},
  searchBox:{height:48,backgroundColor:'#FFFFFF',borderRadius:15,flexDirection:'row',alignItems:'center',paddingHorizontal:13,marginBottom:21},
